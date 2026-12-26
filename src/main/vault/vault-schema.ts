@@ -1,0 +1,112 @@
+import { z } from 'zod';
+
+export const VAULT_FORMAT = 'ssh-manager-vault';
+export const VAULT_VERSION = 1;
+
+const MEBIBYTE = 1024 * 1024;
+
+/**
+ * The file is untrusted until decrypted. The lower bounds stop weak settings from being
+ * accepted; the upper bounds stop an edited file from exhausting memory at unlock.
+ */
+export const KDF_LIMITS = {
+  minOperations: 2,
+  maxOperations: 10,
+  minMemoryBytes: 64 * MEBIBYTE,
+  maxMemoryBytes: 1024 * MEBIBYTE,
+} as const;
+
+const sealedBoxSchema = z.strictObject({ nonce: z.base64(), ciphertext: z.base64() });
+
+const kdfSchema = z.strictObject({
+  algorithm: z.literal('argon2id13'),
+  operations: z.int().min(KDF_LIMITS.minOperations).max(KDF_LIMITS.maxOperations),
+  memoryBytes: z.int().min(KDF_LIMITS.minMemoryBytes).max(KDF_LIMITS.maxMemoryBytes),
+  salt: z.base64(),
+});
+
+export const vaultFileSchema = z.strictObject({
+  format: z.literal(VAULT_FORMAT),
+  version: z.literal(VAULT_VERSION),
+  vaultId: z.uuid(),
+  revision: z.int().positive(),
+  passwordSlot: z.strictObject({ kdf: kdfSchema, box: sealedBoxSchema }),
+  recoverySlot: z.strictObject({ box: sealedBoxSchema }),
+  payload: sealedBoxSchema,
+});
+
+/** A leading "-" would let a stored value be parsed by ssh as a command-line option. */
+const sshArgumentSchema = z
+  .string()
+  .max(255)
+  .regex(/^[^\s\p{Cc}-][^\s\p{Cc}]*$/u, 'Must not be empty, start with "-" or contain whitespace');
+
+const portSchema = z.int().min(1).max(65_535);
+
+const labelSchema = z.string().trim().min(1).max(200);
+
+const authenticationSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('agent') }),
+  z.strictObject({ type: z.literal('password'), password: z.string().min(1) }),
+  z.strictObject({ type: z.literal('key'), keyId: z.uuid() }),
+]);
+
+const folderSchema = z.strictObject({ id: z.uuid(), label: labelSchema });
+
+const sshKeySchema = z.strictObject({
+  id: z.uuid(),
+  label: labelSchema,
+  privateKey: z.string().min(1),
+  passphrase: z.string().nullable(),
+});
+
+const hostSchema = z.strictObject({
+  id: z.uuid(),
+  label: labelSchema,
+  hostname: sshArgumentSchema,
+  port: portSchema,
+  username: sshArgumentSchema,
+  folderId: z.uuid().nullable(),
+  authentication: authenticationSchema,
+});
+
+/** Server identity accepted by the user. Kept in the vault so nobody can swap it on disk. */
+const knownHostSchema = z.strictObject({
+  hostname: sshArgumentSchema,
+  port: portSchema,
+  publicKey: z.base64().min(1),
+});
+
+export const vaultDataSchema = z
+  .strictObject({
+    folders: z.array(folderSchema),
+    keys: z.array(sshKeySchema),
+    hosts: z.array(hostSchema),
+    knownHosts: z.array(knownHostSchema),
+  })
+  .superRefine((data, context) => {
+    const folderIds = new Set(data.folders.map((folder) => folder.id));
+    const keyIds = new Set(data.keys.map((key) => key.id));
+    const allIds = [...data.folders, ...data.keys, ...data.hosts].map((item) => item.id);
+
+    if (new Set(allIds).size !== allIds.length) {
+      context.addIssue({ code: 'custom', message: 'Duplicate id' });
+    }
+    for (const host of data.hosts) {
+      if (host.folderId !== null && !folderIds.has(host.folderId)) {
+        context.addIssue({ code: 'custom', message: `Host ${host.id} references a missing folder` });
+      }
+      if (host.authentication.type === 'key' && !keyIds.has(host.authentication.keyId)) {
+        context.addIssue({ code: 'custom', message: `Host ${host.id} references a missing key` });
+      }
+    }
+  });
+
+export type SealedBox = z.infer<typeof sealedBoxSchema>;
+export type KdfSettings = z.infer<typeof kdfSchema>;
+export type VaultFile = z.infer<typeof vaultFileSchema>;
+export type VaultData = z.infer<typeof vaultDataSchema>;
+export type VaultHost = VaultData['hosts'][number];
+export type KnownHost = VaultData['knownHosts'][number];
+
+export const EMPTY_VAULT_DATA: VaultData = { folders: [], keys: [], hosts: [], knownHosts: [] };

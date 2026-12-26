@@ -1,0 +1,88 @@
+/* Verdon palette. The other shades are Anthracite made darker or lighter. */
+:root {
+  color-scheme: dark;
+  --green: #006b3c;
+  --lime: #00e600;
+  --anthracite: #2c2a2b;
+  --deep: #1b1a1a;
+  --raised: #383536;
+  --line: #454243;
+  --control: #7c8480;
+  --text: #f4f6f4;
+  --muted: #aab1ad;
+  --danger: #ff8a80;
+  --mono: 'JetBrains Mono Variable', Menlo, Consolas, monospace;
+  background: var(--anthracite);
+  color: var(--text);
+  font: 14px/1.5 'Inter Variable', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body, #root, .workspace-holder { height: 100%; margin: 0; }
+body { overflow: hidden; user-select: none; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: 17px; font-weight: 650; }
+h3 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+p { color: var(--muted); text-wrap: pretty; }
+ul, ol { list-style: none; }
+code { font-family: var(--mono); font-size: 0.92em; user-select: text; }
+kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: 11px/1.6 'Inter Variable', system-ui, sans-serif; white-space: nowrap; }
+::selection { background: var(--green); color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--control) content-box; }
+
+button, input, select, textarea { color: inherit; font: inherit; }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  font-weight: 550;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) { border-color: var(--control); }
+button:disabled { opacity: 0.45; }
+button.primary { border-color: var(--lime); background: var(--lime); color: var(--anthracite); font-weight: 650; }
+button.primary:hover:not(:disabled) { border-color: #5cff5c; background: #5cff5c; }
+button.primary:disabled { border-color: var(--line); background: var(--raised); color: var(--muted); opacity: 1; }
+button.danger { margin-right: auto; border-color: transparent; background: none; color: var(--danger); }
+button.danger:hover:not(:disabled) { border-color: var(--danger); }
+button.quiet, button.icon-button, button.link { border-color: transparent; background: none; color: var(--muted); }
+button.quiet:hover:not(:disabled), button.icon-button:hover:not(:disabled) { border-color: transparent; background: var(--raised); color: var(--text); }
+button.icon-button { flex: none; width: 28px; min-height: 28px; padding: 0; border-radius: 6px; }
+button.link { min-height: 28px; font-weight: 450; text-decoration: underline; text-underline-offset: 3px; }
+button.link:hover:not(:disabled) { border-color: transparent; color: var(--text); }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+input, select, textarea { width: 100%; min-height: 38px; padding: 7px 11px; border: 1px solid var(--control); border-radius: 8px; background: var(--deep); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--lime); outline-width: 1px; outline-offset: 0; }
+input::placeholder, textarea::placeholder { color: #8b928e; }
+textarea { font: 12px/1.5 var(--mono); resize: vertical; }
+input[type='number'] { appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button { display: none; }
+
+form { display: grid; gap: 16px; }
+.field { display: grid; align-content: start; gap: 6px; }
+.field > span { font-weight: 550; }
+.field small { color: var(--muted); font-size: 12.5px; }
+.error, .field small.error { color: var(--danger); }
+.row { display: grid; grid-template-columns: 1fr 96px; gap: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.empty { padding: 20px 14px; }
+
+.titlebar { min-height: 14px; color: transparent; font-size: 0; -webkit-app-region: drag; }
+.mac .titlebar { min-height: 46px; }
+
+.status { display: inline-block; flex: none; width: 8px; height: 8px; border: 1.5px solid var(--control); border-radius: 50%; }
+.status.online { border-color: var(--lime); background: var(--lime); }
+.status.connecting { border-color: var(--lime); }
+@media (prefers-reduced-motion: no-preference) {
+  .status.connecting { animation: pulse 0.9s ease-in-out infinite alternate; }
+  @keyframes pulse { to { opacity: 0.25; } }
+}
