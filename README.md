@@ -42,13 +42,33 @@ We use it ourselves. We are sharing it because others may have the same problem.
 
 This is an early version. It has automated tests, including tests against a real OpenSSH server, but **no external security audit**. Keep a second copy of your keys in a password manager, and read [SECURITY.md](SECURITY.md) to see what the vault protects against and what it does not.
 
-It is used on macOS. The build also has a Windows installer, but we have not tested it yet.
+It is used on macOS. There are also Windows and Linux installers, but nobody has used those daily yet.
 
 **Not available yet:** jump hosts, port forwarding, two-factor login prompts, hardware keys, and sync between computers.
 
 ## Install
 
-There are no ready-made downloads yet, so you build the app yourself. You need [Node.js](https://nodejs.org) 22 or newer.
+Download the file for your computer from the [Releases page](https://github.com/claudiutaranu/SSH-Manager/releases):
+
+| System                               | File                    |
+| ------------------------------------ | ----------------------- |
+| Mac with Apple Silicon (M1 or newer) | `mac-arm64.dmg`         |
+| Mac with Intel                       | `mac-x64.dmg`           |
+| Windows                              | `win-x64.exe`           |
+| Linux                                | `linux-x86_64.AppImage` |
+
+`SHA256SUMS.txt` lets you check that a download is complete.
+
+The installers may not be signed yet, so your system can warn you the first time:
+
+- **Mac:** open the app once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+- **Windows:** in the SmartScreen window, choose **More info → Run anyway**.
+- **Linux:** make the file executable with `chmod +x`, then open it.
+
+<details>
+<summary>Build it yourself</summary>
+
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 git clone https://github.com/claudiutaranu/SSH-Manager.git
@@ -57,7 +77,9 @@ npm ci
 npm run dist
 ```
 
-The installer appears in `dist/`: on a Mac, a `.dmg` for Apple Silicon (`arm64`) and one for Intel (`x64`); on Windows, an `.exe`.
+The installer appears in `dist/`.
+
+</details>
 
 On first start, choose a master password and save the recovery key. **It is shown only once. If you lose both, nobody can open the vault.**
 
@@ -110,6 +132,15 @@ test/              the same layout as src/main
 ```
 
 Built with Electron, React, TypeScript, [ssh2](https://github.com/mscdex/ssh2), [xterm.js](https://xtermjs.org), [Monaco](https://github.com/microsoft/monaco-editor) and [libsodium](https://libsodium.org).
+
+## Release a new version
+
+```bash
+npm version patch        # raises the version, commits it and makes the tag
+git push --follow-tags   # GitHub builds the installers and publishes them
+```
+
+To sign and notarize the Mac app there too, add these repository secrets: `MAC_CERTIFICATE` (the “Developer ID Application” certificate as a base64 `.p12`), `MAC_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`.
 
 ## Contribute
 
