@@ -1,5 +1,12 @@
 node_modules/
 dist/
 out/
+.DS_Store
 *.vault.json
 backups/
+hosts.csv
+*.pem
+*.ppk
+.env*
+*.sshshare
+export.json

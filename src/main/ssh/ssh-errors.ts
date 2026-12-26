@@ -1,5 +1,4 @@
 export type SshErrorCode =
-  | 'HOST_KEY_CHANGED'
   | 'AUTHENTICATION_FAILED'
   | 'MISSING_CREDENTIALS'
   | 'UNREACHABLE'
@@ -18,15 +17,20 @@ export class SshError extends Error {
   }
 }
 
-/** First contact with a server. The app shows the fingerprint and asks before trusting it. */
-export class UnknownHostKeyError extends Error {
-  readonly publicKey: string;
-  readonly fingerprint: string;
+export type HostIdentity = { publicKey: string; fingerprint: string };
 
-  constructor(address: string, identity: { publicKey: string; fingerprint: string }) {
-    super(`${address} is not trusted yet (${identity.fingerprint})`);
-    this.name = 'UnknownHostKeyError';
-    this.publicKey = identity.publicKey;
-    this.fingerprint = identity.fingerprint;
+/**
+ * The server's key is new, or differs from the saved one. The app shows the fingerprint and
+ * lets the user decide; nothing secret has been sent at this point.
+ */
+export class UntrustedHostKeyError extends Error {
+  readonly reason: 'unknown' | 'changed';
+  readonly identity: HostIdentity;
+
+  constructor(address: string, reason: 'unknown' | 'changed', identity: HostIdentity) {
+    super(`The key of ${address} is ${reason} (${identity.fingerprint})`);
+    this.name = 'UntrustedHostKeyError';
+    this.reason = reason;
+    this.identity = identity;
   }
 }

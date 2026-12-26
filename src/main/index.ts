@@ -1,25 +1,34 @@
 import { join } from 'node:path';
 
-import { app, dialog, shell } from 'electron';
+import { app, clipboard, dialog, shell, systemPreferences } from 'electron';
 
-import type { EventMap, EventName } from '../shared/ipc-contract.js';
+import type { EventMap, EventName } from '@shared/ipc-contract.js';
 import { startAutoLock } from './app/auto-lock.js';
-import { Connector } from './app/connector.js';
-import { FileTransfers } from './app/file-transfers.js';
-import { registerIpcRoutes } from './app/ipc-router.js';
+import { Connector } from './sessions/connector.js';
+import { FileTransfers } from './sessions/file-transfers.js';
+import { registerIpcRoutes } from './ipc/ipc-router.js';
 import { createMainWindow, loadPage } from './app/main-window.js';
+import { deviceSecurity } from './app/device-security.js';
 import { Prompts } from './app/prompts.js';
-import { createRequestHandlers } from './app/request-handlers.js';
-import { SessionManager } from './app/session-manager.js';
+import { ImportSession } from './import/import-session.js';
+import { KeyCatalog } from './inventory/key-catalog.js';
+import { createRequestHandlers } from './ipc/request-handlers.js';
+import { ShareFiles } from './share/share-files.js';
+import { SessionManager } from './sessions/session-manager.js';
+import { QuickUnlock } from './vault/quick-unlock.js';
 import { createVault } from './vault/create-vault-service.js';
 
 const MAX_BACKUPS = 20;
 
 async function start(): Promise<void> {
+  if (process.platform === 'darwin') {
+    // A held key must repeat, as in every terminal, instead of offering accents. Only for this app.
+    systemPreferences.setUserDefault('ApplePressAndHoldEnabled', 'boolean', false);
+  }
   await app.whenReady();
   const dataDirectory = app.getPath('userData');
   const filePath = join(dataDirectory, 'main.vault.json');
-  const { vault, store } = await createVault({
+  const { vault, store, crypto } = await createVault({
     filePath,
     backupDirectory: join(dataDirectory, 'backups'),
     maxBackups: MAX_BACKUPS,
@@ -30,31 +39,72 @@ async function start(): Promise<void> {
     if (!window.isDestroyed()) window.webContents.send(event, payload);
   };
   const sessions = new SessionManager({
-    onData: (sessionId, data) => { emit('terminal:data', { sessionId, data }); },
-    onClosed: (sessionId) => { emit('session:closed', { sessionId }); },
+    onData: (sessionId, data) => {
+      emit('terminal:data', { sessionId, data });
+    },
+    onClosed: (sessionId, wasLost) => {
+      emit('session:closed', { sessionId, wasLost });
+    },
   });
   const prompts = new Prompts(window);
   const transfers = new FileTransfers({
     sessions,
     prompts,
-    reportProgress: (progress) => { emit('transfer:progress', progress); },
+    reportProgress: (progress) => {
+      emit('transfer:progress', progress);
+    },
   });
-  const connector = new Connector({ vault, sessions, agentSocket: () => process.env.SSH_AUTH_SOCK });
+  const connector = new Connector({
+    vault,
+    sessions,
+    agentSocket: () => process.env.SSH_AUTH_SOCK,
+    reportStep: (hostId, step) => {
+      emit('session:progress', { hostId, step });
+    },
+  });
+  const catalog = new KeyCatalog();
+  const imports = new ImportSession({ vault, catalog });
+  const shares = new ShareFiles({ vault, crypto, prompts, imports });
+  const quickUnlock = new QuickUnlock({
+    vault,
+    device: deviceSecurity,
+    filePath: join(dataDirectory, 'touch-id.json'),
+  });
   const lock = async (): Promise<void> => {
     if (!vault.isUnlocked) return;
+    imports.clear();
     await vault.lock();
     emit('vault:locked', null);
   };
-  const revealVaultFile = (): void => { shell.showItemInFolder(filePath); };
+  const revealVaultFile = (): void => {
+    shell.showItemInFolder(filePath);
+  };
   const handlers = createRequestHandlers({
-    vault, store, sessions, connector, transfers, prompts, lock, revealVaultFile,
+    vault,
+    store,
+    sessions,
+    connector,
+    transfers,
+    prompts,
+    catalog,
+    imports,
+    shares,
+    quickUnlock,
+    lock,
+    revealVaultFile,
+    copyText: (text) => clipboard.writeText(text),
   });
   registerIpcRoutes({ page: window.webContents, vault, handlers, transfers });
 
-  const stopAutoLock = startAutoLock(() => { void lock(); });
+  const stopAutoLock = startAutoLock(() => {
+    void lock();
+  });
   app.on('second-instance', () => {
     if (window.isMinimized()) window.restore();
     window.focus();
+  });
+  window.webContents.on('will-prevent-unload', (event) => {
+    if (prompts.confirmDiscard()) event.preventDefault();
   });
   window.on('closed', () => {
     stopAutoLock();
@@ -67,7 +117,7 @@ async function start(): Promise<void> {
 // Two running copies would overwrite each other's changes to the vault.
 if (app.requestSingleInstanceLock()) {
   start().catch((error: unknown) => {
-    dialog.showErrorBox('SSH Manager nu a putut porni', error instanceof Error ? error.message : 'Eroare necunoscută');
+    dialog.showErrorBox('SSH Manager could not start', error instanceof Error ? error.message : 'Unknown error');
     app.exit(1);
   });
 } else {

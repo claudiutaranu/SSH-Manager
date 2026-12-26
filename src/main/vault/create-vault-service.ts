@@ -7,8 +7,8 @@ import { VaultStore, type VaultStoreOptions } from './vault-store.js';
 export async function createVault(
   storeOptions: VaultStoreOptions,
   kdfCost: KdfCost = DEFAULT_KDF_COST,
-): Promise<{ vault: VaultService; store: VaultStore }> {
+): Promise<{ vault: VaultService; store: VaultStore; crypto: VaultCrypto }> {
   const crypto = await VaultCrypto.load();
   const store = new VaultStore(storeOptions);
-  return { vault: new VaultService({ crypto, envelope: new VaultEnvelope(crypto, kdfCost), store }), store };
+  return { vault: new VaultService({ crypto, envelope: new VaultEnvelope(crypto, kdfCost), store }), store, crypto };
 }

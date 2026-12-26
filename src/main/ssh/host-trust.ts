@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import type { KnownHost, VaultData } from '../vault/vault-schema.js';
-import { SshError, UnknownHostKeyError } from './ssh-errors.js';
+import { UntrustedHostKeyError } from './ssh-errors.js';
 
 export type HostAddress = Pick<KnownHost, 'hostname' | 'port'>;
 
@@ -19,15 +19,14 @@ export function findTrustProblem(
   address: HostAddress,
   presentedKey: Buffer,
   knownHosts: readonly KnownHost[],
-): Error | null {
-  const name = `${address.hostname}:${address.port}`;
+): UntrustedHostKeyError | null {
   const publicKey = presentedKey.toString('base64');
-  const fingerprint = fingerprintOf(presentedKey);
   const known = knownHosts.find((candidate) => isSameAddress(candidate, address));
-
-  if (!known) return new UnknownHostKeyError(name, { publicKey, fingerprint });
-  if (known.publicKey === publicKey) return null;
-  return new SshError('HOST_KEY_CHANGED', `${name} presented a different key (${fingerprint}). Do not connect until you know why.`);
+  if (known?.publicKey === publicKey) return null;
+  return new UntrustedHostKeyError(`${address.hostname}:${address.port}`, known ? 'changed' : 'unknown', {
+    publicKey,
+    fingerprint: fingerprintOf(presentedKey),
+  });
 }
 
 /** Meant for VaultService.update. Replaces any key saved earlier for the same address. */

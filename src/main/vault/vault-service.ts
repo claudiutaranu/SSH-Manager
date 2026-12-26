@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { isPasswordLongEnough, MIN_PASSWORD_LENGTH } from '@shared/password-policy.js';
+
 import { generateRecoveryKey, parseRecoveryKey } from './recovery-key.js';
 import type { VaultCrypto } from './vault-crypto.js';
 import type { VaultEnvelope } from './vault-envelope.js';
@@ -14,8 +16,6 @@ import {
 } from './vault-schema.js';
 import type { VaultStore } from './vault-store.js';
 
-export const MIN_PASSWORD_LENGTH = 12;
-
 export type VaultDependencies = { crypto: VaultCrypto; envelope: VaultEnvelope; store: VaultStore };
 
 type Session = { dataKey: Uint8Array; data: VaultData; file: VaultFile };
@@ -23,7 +23,7 @@ type Session = { dataKey: Uint8Array; data: VaultData; file: VaultFile };
 type NewCredentials = { vaultId: string; revision: number; password: string; data: VaultData };
 
 function assertStrongEnough(password: string): void {
-  if (Array.from(password.normalize('NFKC')).length < MIN_PASSWORD_LENGTH) {
+  if (!isPasswordLongEnough(password)) {
     throw new VaultError('WEAK_PASSWORD', `Master password needs at least ${MIN_PASSWORD_LENGTH} characters`);
   }
 }
@@ -59,6 +59,19 @@ export class VaultService {
       const file = await this.store.read();
       const dataKey = this.envelope.openPasswordSlot(password, file);
       if (!dataKey) throw new VaultError('WRONG_PASSWORD', 'Wrong master password');
+      this.startSession({ dataKey, file, data: this.envelope.openPayload(file, dataKey) });
+    });
+  }
+
+  /** For unlocking with a fingerprint. The key opens only the current version of the credentials. */
+  exportDataKey(): string {
+    return this.crypto.keyToText(this.requireSession().dataKey);
+  }
+
+  unlockWithDataKey(text: string): Promise<void> {
+    return this.runExclusive(async () => {
+      const file = await this.store.read();
+      const dataKey = this.crypto.keyFromText(text);
       this.startSession({ dataKey, file, data: this.envelope.openPayload(file, dataKey) });
     });
   }

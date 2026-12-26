@@ -24,11 +24,7 @@ export function generateRecoveryKey(crypto: VaultCrypto): string {
 
 /** Returns the secret part, or null when the key was mistyped. */
 export function parseRecoveryKey(input: string, crypto: VaultCrypto): string | null {
-  const normalized = input
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/[IL]/g, '1')
-    .replace(/O/g, '0');
+  const normalized = input.toUpperCase().replace(/[\s-]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
   if (!VALID_PATTERN.test(normalized)) return null;
 
   const secret = normalized.slice(0, SECRET_LENGTH);

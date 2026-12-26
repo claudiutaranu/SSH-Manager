@@ -1,0 +1,85 @@
+.editor-panel {
+  display: flex;
+  grid-row: 2;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+}
+.editor-tabs {
+  flex: none;
+  align-self: auto;
+  height: 38px;
+  padding-top: 4px;
+  background: var(--anthracite);
+  font-size: 13px;
+}
+.unsaved {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+.editor-file,
+.file-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.editor-holder {
+  flex: 1;
+  min-height: 0;
+  user-select: text;
+}
+.editor-notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px 10px 18px;
+  background: var(--raised);
+}
+.editor-notice > p {
+  margin-right: auto;
+}
+.editor-notice > button {
+  flex: none;
+}
+.file-editor > footer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 7px 10px 7px 18px;
+  background: var(--anthracite);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.file-editor > footer code {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-editor > footer button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.editor-empty {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+.host-picker {
+  max-height: 230px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.settings section > form + h3 {
+  margin-top: 26px;
+}

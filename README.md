@@ -1,62 +1,124 @@
-# SSH Manager
+<p align="center">
+  <img src="build/icon.png" width="128" alt="">
+</p>
 
-Client SSH + SFTP local, fără cont și fără server. Electron + TypeScript.
+<h1 align="center">SSH Manager</h1>
 
-## Instalare
+<p align="center">A local SSH and SFTP client with an encrypted vault. No account, no server, no subscription.</p>
 
-Ai nevoie de Node.js 22 sau mai nou.
+![Four servers side by side, with one command sent to all of them](docs/all-terminals.png)
+
+## Why we made it
+
+At Verdon we look after our own servers. Our hosts, passwords and SSH keys had built up over the years in a commercial SSH client, and one day we wanted something simple: to have the same list on a second computer.
+
+That is when we noticed how little of it was in our hands. Syncing needed a subscription. Logging out would have cleared the data stored on the device. We found no documented way to export our hosts and keys. The app itself was good, but the list of keys to our servers should not depend on a plan or an account.
+
+So we built the tool we wanted:
+
+- **Your data stays on your computer**, in one encrypted file that you can copy wherever you like.
+- **There is no account.** A master password opens the vault, and a recovery key gets you back in if you forget it.
+- **It does the daily work:** terminals, files, groups, and one command on several servers.
+
+We use it ourselves. We are sharing it because others may have the same problem.
+
+## Features
+
+- **Encrypted vault** for hosts, passwords and SSH keys, with automatic backups and automatic lock
+- **Terminal** with tabs and several sessions on the same host. A lost connection comes back by itself when the network does
+- **Files over SFTP:** your computer on one side, the server on the other. Drag files and whole folders between them, or keep the server's files next to the terminal
+- **Editor:** open a file on the server in the editor of VS Code, inside the app, and save it back with `⌘S`
+- **All servers at once:** see every open terminal and type on the ones you select at the same time
+- **Groups and icons,** with drag and drop between groups
+- **SSH keys page** that shows where each key is used, finds identical copies and merges them
+- **Server identity checks:** if a server is new or its key has changed, the app stops before sending a password
+- **A log of every login** that says in plain words why a server did not let you in
+- **SSH agent support,** for agents such as the one in Bitwarden
+- **Touch ID** on Macs that have it. The master password is still needed after a restart
+- **Sharing with colleagues:** send the hosts you choose in an encrypted file, with or without their passwords and keys
+- [**Import from Termius**](docs/import-from-termius.md): select the hosts, keys and groups you want
+
+## Status
+
+This is an early version. It has automated tests, including tests against a real OpenSSH server, but **no external security audit**. Keep a second copy of your keys in a password manager, and read [SECURITY.md](SECURITY.md) to see what the vault protects against and what it does not.
+
+It is used on macOS. The build also has a Windows installer, but we have not tested it yet.
+
+**Not available yet:** jump hosts, port forwarding, two-factor login prompts, hardware keys, and sync between computers.
+
+## Install
+
+There are no ready-made downloads yet, so you build the app yourself. You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
+git clone https://github.com/claudiutaranu/SSH-Manager.git
+cd SSH-Manager
 npm ci
 npm run dist
 ```
 
-Pe Mac rezultă în `dist/` câte un `.dmg` pentru Apple Silicon (`arm64`) și Intel (`x64`). Pe Windows rezultă un `.exe` de instalare. Fiecare se construiește pe sistemul lui.
+The installer appears in `dist/`: on a Mac, a `.dmg` for Apple Silicon (`arm64`) and one for Intel (`x64`); on Windows, an `.exe`.
 
-Fără certificat Apple, macOS blochează prima deschidere pe alte calculatoare: System Settings → Privacy & Security → Open Anyway. Ca să dispară, e nevoie de un certificat „Developer ID Application” în Keychain și de notarizare:
+On first start, choose a master password and save the recovery key. **It is shown only once. If you lose both, nobody can open the vault.**
 
-```bash
-export APPLE_ID=... APPLE_APP_SPECIFIC_PASSWORD=... APPLE_TEAM_ID=...
-npm run dist
-```
+<details>
+<summary>Sign and notarize for other Macs</summary>
 
-## Dezvoltare
+A “Developer ID Application” certificate in your Keychain is used automatically. To avoid the macOS warning on other computers, also notarize the app:
 
 ```bash
-npm run dev     # pornește aplicația cu reîncărcare
-npm run check   # tipuri + lint + teste
+xcrun notarytool store-credentials my-profile --team-id YOUR_TEAM_ID
+APPLE_KEYCHAIN_PROFILE=my-profile npm run dist
 ```
 
-Testele SSH pornesc un `sshd` temporar, doar pe `127.0.0.1`. Se sar dacă lipsește `/usr/sbin/sshd`.
+</details>
 
-## Structura
+## Restore a backup
 
-- `src/main/vault/`: criptare, fișierul pe disc, backup.
-- `src/main/ssh/`: conexiune, identitatea serverelor, SFTP.
-- `src/main/app/`: fereastra, sesiunile, blocarea automată, cererile venite din interfață.
-- `src/main/import/`: importul din Termius.
-- `src/preload/`: singura legătură dintre interfață și restul aplicației.
-- `src/renderer/`: interfața React. Nu primește parolele sau cheile salvate.
-- `src/shared/`: contractul dintre cele două părți.
+1. Close the app.
+2. Open the folder shown in **Settings → Backup**.
+3. Copy a file from `backups/` over `main.vault.json`.
 
-## Restaurare din backup
+The backup opens with the master password that was valid when it was made.
 
-Închide aplicația. În folderul deschis din Setări → Backup, copiază un fișier din `backups/` peste `main.vault.json`. Se deschide cu parola valabilă la data backup-ului.
+## Develop
 
-## Decizii de securitate
+```bash
+npm run dev      # run the app with live reload
+npm run check    # formatting, types, lint and tests
+npm run format   # fix the formatting
+```
 
-- **Criptare:** Argon2id (256 MB) pentru parolă, XChaCha20-Poly1305 pentru date, prin libsodium.
-- **Recovery key:** 160 de biți aleatorii, afișat o singură dată. Fără întrebări de recuperare.
-- **Schimbarea parolei** înlocuiește și cheia de date, și recovery key-ul. **Backup-urile vechi se deschid în continuare cu parola veche.** Dacă parola a fost compromisă, șterge-le și schimbă credențialele de pe servere.
-- **Server necunoscut sau cheie schimbată:** conexiunea se oprește înainte să fie trimisă vreo parolă.
-- **SFTP** nu suprascrie fără cerere explicită și nu oferă ștergere recursivă.
-- **Blocare automată** la sleep, la blocarea ecranului și după 15 minute fără activitate. Sesiunile deschise rămân pornite.
+The SSH tests start a temporary `sshd` on `127.0.0.1` only, and are skipped if it is not installed.
 
-## Limite cunoscute
+```
+src/
+  main/            Electron main process: the only part that sees secrets
+    vault/         encryption, the file on disk, backups
+    ssh/           connections, server identity, SFTP
+    sessions/      open connections and file transfers
+    files/         folders of this computer, copying folders, text files
+    inventory/     hosts, groups, keys
+    import/        reading and choosing from a Termius export
+    share/         encrypted files for colleagues
+    ipc/           checks and answers every request from the interface
+    app/           window, dialogs, automatic lock
+  preload/         the only bridge between the two sides
+  renderer/        React interface: never receives private keys, or a password you did not ask to see
+  shared/          types and rules used by both sides
+test/              the same layout as src/main
+```
 
-- JavaScript nu poate șterge sigur parolele din memorie. Doar cheia de date e suprascrisă la blocare.
-- Un upload întrerupt peste un fișier existent îl poate lăsa incomplet pe server.
-- Deblocarea oprește aplicația pentru circa o secundă.
-- Fără Touch ID. Se încarcă și se descarcă doar fișiere, nu foldere.
-- Fără jump hosts, port forwarding, 2FA la login SSH sau chei hardware deocamdată.
-- Codul nu a avut un audit de securitate extern.
+Built with Electron, React, TypeScript, [ssh2](https://github.com/mscdex/ssh2), [xterm.js](https://xtermjs.org), [Monaco](https://github.com/microsoft/monaco-editor) and [libsodium](https://libsodium.org).
+
+## Contribute
+
+Bug reports and pull requests are welcome. Run `npm run check` before you open one. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) for the code. The Verdon name, owl and app icon are not included: see [TRADEMARKS.md](TRADEMARKS.md).
+
+Termius is a trademark of its owner. This project is independent and not affiliated with it.
+
+Made by [Verdon](https://verdon.ro).

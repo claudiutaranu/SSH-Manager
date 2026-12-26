@@ -1,28 +1,259 @@
-.gate { position: relative; display: flex; align-items: center; height: 100%; padding: 48px clamp(32px, 10vw, 140px); overflow: auto; background: var(--anthracite); }
-.rings { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; }
-.gate-form { position: relative; gap: 20px; width: min(400px, 100%); }
-.gate-form h1::before { display: block; width: 40px; height: 4px; margin-bottom: 18px; background: var(--lime); content: ''; }
-.gate-form h1 + p { margin-top: -10px; }
-.gate-form button.primary { min-height: 42px; }
-.gate-form .link { justify-self: start; padding: 0; }
-.recovery-key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 0; padding: 20px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--deep); font: 600 20px/1.4 var(--mono); text-align: center; user-select: text; }
+.gate {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.1fr);
+  height: 100%;
+  overflow: hidden;
+  background: var(--anthracite);
+}
+.gate > .titlebar {
+  grid-column: 1 / -1;
+  min-height: 46px;
+}
+.gate-content {
+  position: relative;
+  display: grid;
+  align-items: safe center;
+  justify-items: end;
+  padding: 0 32px 46px;
+  overflow-y: auto;
+}
+.credit {
+  color: var(--muted);
+  font-size: 12px;
+}
+.gate {
+  position: relative;
+}
+.gate > .credit {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+.gate > .owl {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  height: min(66vh, 44vw);
+  margin-bottom: 30px;
+}
+.gate-form {
+  gap: 20px;
+  width: min(400px, 100%);
+  padding: 4px;
+}
 
-.modal { width: min(480px, 92vw); max-height: 88vh; margin: auto; padding: 0 24px 24px; border: 1px solid var(--line); border-radius: 14px; overflow: auto; background: var(--anthracite); color: var(--text); box-shadow: 0 24px 70px rgb(0 0 0 / 50%); }
-.modal.large { width: min(760px, 92vw); padding: 0; }
-.modal::backdrop { background: rgb(15 14 14 / 65%); }
-.modal > header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 14px; }
-.modal.large > header { padding: 16px 18px 14px 24px; border-bottom: 1px solid var(--line); }
-.modal > p + p { margin-top: 12px; }
-.modal > .actions { margin-top: 20px; }
-.fingerprint { display: block; margin: 14px 0; padding: 14px; border-radius: 8px; background: var(--deep); color: var(--text); overflow-wrap: anywhere; }
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.icon-picker legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 550;
+}
+.icon-picker label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+.icon-picker label:hover {
+  border-color: var(--control);
+  color: var(--text);
+}
+.icon-picker label:has(:checked) {
+  border-color: var(--lime);
+  background: var(--green);
+  color: #fff;
+}
+.icon-picker label:has(:focus-visible) {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.icon-picker input {
+  position: absolute;
+  opacity: 0;
+}
 
-.settings { display: grid; grid-template-columns: 210px minmax(0, 1fr); height: min(520px, 70vh); }
-.settings nav { display: grid; align-content: start; gap: 2px; padding: 14px 10px; border-right: 1px solid var(--line); }
-.settings nav button { justify-content: flex-start; padding: 0 12px; }
-.settings nav button[aria-current='true'] { background: var(--raised); color: var(--text); }
-.settings section { display: grid; align-content: start; gap: 16px; padding: 22px 26px; overflow-y: auto; }
-.settings section > p { margin-top: -8px; }
-.settings section > button, .settings section form > button { justify-self: start; }
-.keys { display: grid; gap: 6px; }
-.keys li { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 8px; background: var(--raised); }
-.keys span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.gate-form h1::before {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin-bottom: 18px;
+  background: var(--lime);
+  content: '';
+}
+.gate-form h1 + p {
+  margin-top: -10px;
+}
+.gate-form button.primary {
+  min-height: 42px;
+}
+.gate-form .link {
+  justify-self: start;
+  padding: 0;
+}
+.recovery-key {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 0;
+  padding: 20px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--deep);
+  font: 600 20px/1.4 var(--mono);
+  text-align: center;
+  user-select: text;
+}
+
+.modal {
+  width: min(480px, 92vw);
+  max-height: 88vh;
+  margin: auto;
+  padding: 0 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: auto;
+  background: var(--anthracite);
+  color: var(--text);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 50%);
+}
+.modal.large {
+  width: min(760px, 92vw);
+  padding: 0;
+}
+.modal::backdrop {
+  background: rgb(15 14 14 / 65%);
+}
+.modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0 14px;
+}
+.modal.large > header {
+  padding: 16px 18px 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.modal > p + p {
+  margin-top: 12px;
+}
+.modal > .actions {
+  margin-top: 20px;
+}
+.fingerprint {
+  display: block;
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--deep);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  height: min(520px, 70vh);
+}
+.settings nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 14px 10px;
+  border-right: 1px solid var(--line);
+}
+.settings nav button {
+  justify-content: flex-start;
+  padding: 0 12px;
+}
+.settings nav button[aria-current='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.settings section {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 22px 26px;
+  overflow-y: auto;
+}
+.settings section > p {
+  margin-top: -8px;
+}
+.settings section > button,
+.settings section form > button {
+  justify-self: start;
+}
+
+.segments {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.segments legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 550;
+}
+.segments > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--control);
+  border-radius: 9px;
+  background: var(--deep);
+}
+.segments label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.segments label:hover {
+  color: var(--text);
+}
+.segments label:has(:checked) {
+  background: var(--green);
+  color: #fff;
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+.segments input {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  opacity: 0;
+}
+.segments small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}

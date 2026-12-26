@@ -65,7 +65,10 @@ export class VaultStore {
   async listBackups(): Promise<readonly string[]> {
     try {
       const names = await readdir(this.options.backupDirectory);
-      return names.filter((name) => BACKUP_PATTERN.test(name)).sort().reverse();
+      return names
+        .filter((name) => BACKUP_PATTERN.test(name))
+        .sort()
+        .reverse();
     } catch (error) {
       if (isMissingFile(error)) return [];
       throw error;

@@ -85,6 +85,15 @@ export class VaultCrypto {
     sodium.memzero(secret);
   }
 
+  /** Text form of a key, for storage that only takes text. */
+  keyToText(key: Uint8Array): string {
+    return this.encode(key);
+  }
+
+  keyFromText(text: string): Uint8Array {
+    return this.decode(text);
+  }
+
   private encode(bytes: Uint8Array): string {
     return sodium.to_base64(bytes, sodium.base64_variants.ORIGINAL);
   }

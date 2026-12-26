@@ -1,0 +1,108 @@
+.modal.wide {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(860px, 94vw);
+  height: min(720px, 88vh);
+  padding: 0;
+  overflow: hidden;
+}
+.modal.wide > header {
+  padding: 16px 18px 6px 24px;
+}
+.modal.wide > footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+}
+.modal.wide > footer p {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+.import-bar {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 240px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 24px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.import-bar .views button {
+  min-height: 32px;
+  padding: 0 13px;
+}
+.import-bar .views button span {
+  color: var(--muted);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.import-list {
+  padding: 16px 24px 24px;
+  overflow-y: auto;
+}
+.import-list > .field,
+.import-list > p {
+  margin-bottom: 16px;
+}
+.import-list > .field {
+  max-width: 340px;
+}
+.import-group + .import-group {
+  margin-top: 18px;
+}
+.import-group > .select-row:first-child {
+  position: sticky;
+  z-index: 1;
+  top: -16px;
+  background: var(--anthracite);
+}
+.import-group > .select-row:not(:first-child) {
+  margin-left: 26px;
+}
+.select-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.select-row:hover:not(.disabled) {
+  background: var(--raised);
+}
+.select-row input {
+  width: 16px;
+  min-height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--lime);
+}
+.select-row > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  min-width: 0;
+}
+.select-row strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.select-row code,
+.select-row em {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-style: normal;
+}
+.select-row em {
+  line-height: 21px;
+}
+.select-row small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.select-row.disabled strong {
+  color: var(--muted);
+  font-weight: 450;
+}

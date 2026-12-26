@@ -1,6 +1,7 @@
-import { Client, type ClientChannel } from 'ssh2';
+import { Client, type ClientChannel, type KeyboardInteractiveCallback, type Prompt } from 'ssh2';
 
 import type { VaultData, VaultHost } from '../vault/vault-schema.js';
+import { ConnectionLog, type StepListener } from './connection-log.js';
 import { findTrustProblem } from './host-trust.js';
 import { SftpSession } from './sftp-session.js';
 import { resolveCredentials } from './ssh-credentials.js';
@@ -12,9 +13,10 @@ export type ConnectOptions = {
   host: VaultHost;
   vault: Pick<VaultData, 'keys' | 'knownHosts'>;
   agentSocket?: string | undefined;
+  onStep?: StepListener;
 };
 
-const CONNECT_TIMEOUT_MS = 15_000;
+export const CONNECT_TIMEOUT_MS = 15_000;
 const KEEPALIVE_INTERVAL_MS = 20_000;
 const MAX_MISSED_KEEPALIVES = 3;
 const TERMINAL_TYPE = 'xterm-256color';
@@ -27,6 +29,31 @@ function toConnectError(error: Error, host: VaultHost): SshError {
   return new SshError('UNREACHABLE', `Could not connect to ${target}: ${error.message}`, { cause: error });
 }
 
+/* eslint-disable max-params -- ssh2 defines the signature of this event */
+/**
+ * Some servers ask for the password as a question instead of accepting it directly. Only a
+ * single hidden question is answered, and only once: anything else, such as a one-time code,
+ * is not the password.
+ */
+function answerPasswordPrompt(client: Client, password: string): void {
+  let hasAnswered = false;
+  client.on(
+    'keyboard-interactive',
+    (
+      _name: string,
+      _instructions: string,
+      _language: string,
+      prompts: Prompt[],
+      finish: KeyboardInteractiveCallback,
+    ) => {
+      const isPasswordPrompt = !hasAnswered && prompts.length === 1 && prompts[0]?.echo === false;
+      if (isPasswordPrompt) hasAnswered = true;
+      finish(isPasswordPrompt ? [password] : []);
+    },
+  );
+}
+/* eslint-enable max-params */
+
 /** One authenticated connection. The terminal and SFTP share it, so there is a single login. */
 export class SshConnection {
   private readonly client: Client;
@@ -37,25 +64,49 @@ export class SshConnection {
     client.on('close', () => {
       this.closed = true;
     });
-    // Without a listener, a dropped network would crash the whole app; 'close' always follows.
-    client.on('error', () => undefined);
   }
 
-  static async open({ host, vault, agentSocket }: ConnectOptions): Promise<SshConnection> {
+  static async open({ host, vault, agentSocket, onStep = () => undefined }: ConnectOptions): Promise<SshConnection> {
     const credentials = resolveCredentials(host, vault.keys, agentSocket);
     const client = new Client();
+    // One failure can be reported several times, also after the attempt has ended, and an error
+    // without a listener closes the whole app. This one stays; 'close' always follows an error.
+    client.on('error', () => undefined);
+    const log = new ConnectionLog(host, onStep);
     let trustProblem: Error | null = null;
+    let hasEnded = false;
+    log.start();
+    if (credentials.password !== undefined) answerPasswordPrompt(client, credentials.password);
 
     await new Promise<void>((resolve, reject) => {
       const fail = (error: Error): void => {
         client.destroy();
         reject(trustProblem ?? error);
       };
-      client.once('ready', resolve);
+      const explain = (error: Error): void => {
+        // An unknown server key is a question for the user, not a failure.
+        if (!hasEnded && trustProblem === null) log.fail(error);
+        hasEnded = true;
+      };
+      client.once('connect', () => {
+        // Otherwise the system holds back every key until the server has confirmed the one before it.
+        client.setNoDelay(true);
+        log.reached();
+      });
+      client.once('handshake', () => {
+        log.verified();
+      });
+      client.once('ready', () => {
+        hasEnded = true;
+        log.loggedIn();
+        resolve();
+      });
       client.once('error', (error) => {
+        explain(error);
         fail(toConnectError(error, host));
       });
       client.once('close', () => {
+        explain(new Error('it closed the connection'));
         fail(new SshError('UNREACHABLE', `${host.hostname}:${host.port} closed the connection`));
       });
       try {
@@ -64,6 +115,9 @@ export class SshConnection {
           port: host.port,
           username: host.username,
           readyTimeout: CONNECT_TIMEOUT_MS,
+          debug: (message) => {
+            if (!hasEnded) log.readDebug(message);
+          },
           keepaliveInterval: KEEPALIVE_INTERVAL_MS,
           keepaliveCountMax: MAX_MISSED_KEEPALIVES,
           // Runs before any password or key is used, so an impostor server receives neither.
@@ -71,6 +125,7 @@ export class SshConnection {
             trustProblem = findTrustProblem(host, key, vault.knownHosts);
             return trustProblem === null;
           },
+          tryKeyboard: credentials.password !== undefined,
           ...credentials,
         });
       } catch (error) {

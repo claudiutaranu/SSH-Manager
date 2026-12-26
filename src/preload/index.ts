@@ -1,9 +1,15 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
 
-import { CHANNELS, DROPPED_FILES_CHANNEL, type DesktopApi } from '../shared/ipc-contract.js';
+import { CHANNELS, DROPPED_FILES_CHANNEL, type DesktopApi } from '@shared/ipc-contract.js';
 
 const allowedChannels = new Set<string>(CHANNELS);
-const allowedEvents = new Set(['vault:locked', 'terminal:data', 'session:closed', 'transfer:progress']);
+const allowedEvents = new Set([
+  'vault:locked',
+  'terminal:data',
+  'session:closed',
+  'session:progress',
+  'transfer:progress',
+]);
 
 function assertAllowed(name: string, allowed: ReadonlySet<string>): void {
   if (!allowed.has(name)) throw new Error(`Unknown channel: ${name}`);
@@ -26,7 +32,10 @@ const api: DesktopApi = {
   },
   uploadDropped: (target, files) =>
     // Only a file the user really dropped has a path here; the page cannot make one up.
-    ipcRenderer.invoke(DROPPED_FILES_CHANNEL, { ...target, localPaths: files.map((file) => webUtils.getPathForFile(file)) }),
+    ipcRenderer.invoke(DROPPED_FILES_CHANNEL, {
+      ...target,
+      localPaths: files.map((file) => webUtils.getPathForFile(file)),
+    }),
 };
 
 contextBridge.exposeInMainWorld('desktop', api);

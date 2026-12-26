@@ -1,14 +1,18 @@
 import { join } from 'node:path';
 
-import { BrowserWindow, Menu, session } from 'electron';
+import { app, BrowserWindow, Menu, session, type MenuItemConstructorOptions } from 'electron';
 
 const WINDOW_BACKGROUND = '#2C2A2B';
 const TRAFFIC_LIGHTS = { x: 16, y: 17 };
 
 function installMenu(): void {
   // No "Reload" or developer tools: a reload would drop the open terminals.
-  const appMenu = process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : [];
-  Menu.setApplicationMenu(Menu.buildFromTemplate([...appMenu, { role: 'editMenu' }, { role: 'windowMenu' }]));
+  // Elsewhere the window menu closes the app with Ctrl+W, which deletes a word in every shell.
+  const template: MenuItemConstructorOptions[] =
+    process.platform === 'darwin'
+      ? [{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]
+      : [{ role: 'editMenu' }];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 /** The page is isolated: no Node.js, no navigation, no new windows, no device permissions. */
@@ -32,7 +36,7 @@ export function createMainWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      devTools: process.env.NODE_ENV === 'development',
+      devTools: !app.isPackaged,
     },
   });
   window.once('ready-to-show', () => {
@@ -47,6 +51,7 @@ export function createMainWindow(): BrowserWindow {
 
 export function loadPage(window: BrowserWindow): Promise<void> {
   const developmentUrl = process.env.ELECTRON_RENDERER_URL;
-  if (developmentUrl !== undefined) return window.loadURL(developmentUrl);
+  // An installed app must ignore this variable, or it could be pointed at a hostile page.
+  if (!app.isPackaged && developmentUrl !== undefined) return window.loadURL(developmentUrl);
   return window.loadFile(join(import.meta.dirname, '../renderer/index.html'));
 }

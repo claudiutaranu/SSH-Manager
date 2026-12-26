@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { DEFAULT_HOST_ICON, HOST_ICONS } from '@shared/host-icons.js';
+
 export const VAULT_FORMAT = 'ssh-manager-vault';
 export const VAULT_VERSION = 1;
 
@@ -16,9 +18,9 @@ export const KDF_LIMITS = {
   maxMemoryBytes: 1024 * MEBIBYTE,
 } as const;
 
-const sealedBoxSchema = z.strictObject({ nonce: z.base64(), ciphertext: z.base64() });
+export const sealedBoxSchema = z.strictObject({ nonce: z.base64(), ciphertext: z.base64() });
 
-const kdfSchema = z.strictObject({
+export const kdfSchema = z.strictObject({
   algorithm: z.literal('argon2id13'),
   operations: z.int().min(KDF_LIMITS.minOperations).max(KDF_LIMITS.maxOperations),
   memoryBytes: z.int().min(KDF_LIMITS.minMemoryBytes).max(KDF_LIMITS.maxMemoryBytes),
@@ -51,6 +53,7 @@ const authenticationSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('key'), keyId: z.uuid() }),
 ]);
 
+/** Shown as "groups". The stored name stays, so existing vaults keep opening. */
 const folderSchema = z.strictObject({ id: z.uuid(), label: labelSchema });
 
 const sshKeySchema = z.strictObject({
@@ -60,9 +63,11 @@ const sshKeySchema = z.strictObject({
   passphrase: z.string().nullable(),
 });
 
-const hostSchema = z.strictObject({
+export const hostSchema = z.strictObject({
   id: z.uuid(),
   label: labelSchema,
+  // Vaults saved before icons existed have no value here.
+  icon: z.enum(HOST_ICONS).default(DEFAULT_HOST_ICON),
   hostname: sshArgumentSchema,
   port: portSchema,
   username: sshArgumentSchema,
