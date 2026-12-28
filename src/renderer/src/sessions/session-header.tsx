@@ -1,17 +1,19 @@
-import { CodeXml, Columns2, Folder, LayoutGrid, SquareTerminal, X, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { CodeXml, Columns2, Database, Folder, LayoutGrid, SquareTerminal, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { request } from '../app/api-client.js';
+import { request } from '../api/api-client.js';
 import { useEditorStore } from '../editor/editor-store.js';
 import { ConfirmDialog } from '../ui/confirm-dialog.js';
 import { IconButton } from '../ui/icon-button.js';
+import { Switch, type SwitchOption } from '../ui/switch.js';
 import { useSessionStore, type Session } from './session-store.js';
 
-const VIEWS: readonly { view: Session['view']; label: string; icon: LucideIcon }[] = [
-  { view: 'terminal', label: 'Terminal', icon: SquareTerminal },
-  { view: 'split', label: 'Both', icon: Columns2 },
-  { view: 'files', label: 'Files', icon: Folder },
-  { view: 'editor', label: 'Editor', icon: CodeXml },
+const VIEWS: readonly SwitchOption<Session['view']>[] = [
+  { value: 'terminal', label: 'Terminal', icon: SquareTerminal },
+  { value: 'split', label: 'Both', icon: Columns2 },
+  { value: 'files', label: 'Files', icon: Folder },
+  { value: 'editor', label: 'Editor', icon: CodeXml },
+  { value: 'database', label: 'Database', icon: Database },
 ];
 const ICON_SIZE = 15;
 
@@ -20,13 +22,20 @@ export function SessionHeader({ active }: { active: Session }): ReactNode {
   const { files, closeAll } = useEditorStore();
   const [closing, setClosing] = useState<Session | null>(null);
 
+  const activeId = active.id;
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // With many connections the tab may be outside of the visible part.
+    tabsRef.current?.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeId]);
+
   const close = ({ id, connectionId }: Session): void => {
     void request('session:close', { sessionId: connectionId });
     closeAll(id);
     remove(id);
   };
   const describeLoss = ({ id, isCopying }: Session): string | null => {
-    if (isCopying) return 'Files are still being copied. The one being copied now would be left incomplete.';
+    if (isCopying) return 'Files are still being copied. Closing stops that.';
     const hasUnsaved = files.some(({ tabId, hasChanges }) => tabId === id && hasChanges);
     return hasUnsaved
       ? 'Files open in its editor have changes that are not saved on the server. They will be lost.'
@@ -35,7 +44,7 @@ export function SessionHeader({ active }: { active: Session }): ReactNode {
 
   return (
     <header>
-      <div className="tabs" role="tablist" aria-label="Connections">
+      <div className="tabs" role="tablist" aria-label="Connections" ref={tabsRef}>
         {sessions.map((session) => {
           const { id, title, status } = session;
           const isActive = id === active.id && page === 'sessions';
@@ -44,13 +53,14 @@ export function SessionHeader({ active }: { active: Session }): ReactNode {
               <button
                 type="button"
                 role="tab"
+                title={title}
                 aria-selected={isActive}
                 onClick={() => {
                   activate(id);
                 }}
               >
                 <i className={status === 'online' ? 'status online' : 'status'} />
-                {title}
+                <span>{title}</span>
               </button>
               <IconButton
                 icon={X}
@@ -64,27 +74,21 @@ export function SessionHeader({ active }: { active: Session }): ReactNode {
           );
         })}
       </div>
-      <div className="views">
-        {VIEWS.map(({ view, label, icon: Icon }) => (
-          <button
-            key={view}
-            type="button"
-            aria-pressed={!isGrid && active.view === view}
-            onClick={() => {
-              show(active.id, view);
-            }}
-          >
-            <Icon size={ICON_SIZE} aria-hidden />
-            {label}
-          </button>
-        ))}
+      <Switch
+        label="View"
+        options={VIEWS}
+        value={isGrid ? null : active.view}
+        onChange={(view) => {
+          show(active.id, view);
+        }}
+      >
         {sessions.length > 1 && (
           <button type="button" aria-pressed={isGrid} onClick={toggleGrid}>
             <LayoutGrid size={ICON_SIZE} aria-hidden />
             All
           </button>
         )}
-      </div>
+      </Switch>
       {closing && (
         <ConfirmDialog
           title={`Close ${closing.title}?`}

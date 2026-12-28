@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { arrangeFiles, type FileFilter, type SortColumn } from '@shared/file-list.js';
 import type { DirectoryListing, FileEntry } from '@shared/ipc-contract.js';
@@ -41,7 +41,9 @@ export function usePane({ id, isVisible, showsHidden, load }: PaneOptions): Pane
     queryFn: () => load(requestedPath),
     enabled: isVisible,
   });
-  const entries = arrangeFiles(listing.data?.entries ?? [], filter);
+  const found = listing.data?.entries;
+  // Sorting thousands of names on every click would be felt.
+  const entries = useMemo(() => arrangeFiles(found ?? [], filter), [found, filter]);
   const changeFilter = (change: Partial<FileFilter>): void => {
     setFilter((current) => ({ ...current, ...change }));
   };

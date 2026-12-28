@@ -3,9 +3,9 @@ import { useState, type ReactNode } from 'react';
 
 import type { ImportPreview, ImportReport } from '@shared/ipc-contract.js';
 
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
+import { request } from '../api/api-client.js';
 import { countItems, ImportDialog } from './import-dialog.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 type Import<Input> = {
   start: (input: Input) => void;
@@ -36,11 +36,7 @@ export function useImport<Input>(read: (input: Input) => Promise<ImportPreview |
     isReading: reading.isPending,
     result: (
       <>
-        {reading.error && (
-          <p className="error" role="alert">
-            {describeError(reading.error)}
-          </p>
-        )}
+        <ErrorMessage error={reading.error} />
         {report && (
           <p role="status">
             {`Imported ${countItems(report.hosts, 'host')}, ${countItems(report.keys, 'key')} and ${countItems(report.groups, 'group')}. ${advice}`}

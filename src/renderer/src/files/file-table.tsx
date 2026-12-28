@@ -6,6 +6,7 @@ import type { FileEntry } from '@shared/ipc-contract.js';
 import { joinPath, parentOf } from './file-paths.js';
 import { FileRow } from './file-row.js';
 import type { Pane } from './use-pane.js';
+import { useVisibleRows } from './use-visible-rows.js';
 
 const COLUMNS: readonly { column: SortColumn; label: string; className: string }[] = [
   { column: 'name', label: 'Name', className: 'name' },
@@ -23,15 +24,24 @@ type FileTableProps = {
   renderActions?: (entry: FileEntry) => ReactNode;
 };
 
+function SpaceRow({ height }: { height: number }): ReactNode {
+  return (
+    <tr className="space" aria-hidden>
+      <td colSpan={COLUMNS.length} style={{ height }} />
+    </tr>
+  );
+}
+
 export function FileTable({ pane, path, onDragStart, onOpenFile, renderActions }: FileTableProps): ReactNode {
   const { entries, selected, filter } = pane;
   const { sort } = filter;
   const parent = parentOf(path);
+  const { scrollRef, first, end, spaceAbove, spaceBelow } = useVisibleRows(entries.length);
   const selectedNames = new Set(selected.map(({ name }) => name));
 
   return (
-    <div className="file-list">
-      <table>
+    <div className="file-list" ref={scrollRef}>
+      <table aria-rowcount={entries.length}>
         <thead>
           <tr>
             {COLUMNS.map(({ column, label, className }) => (
@@ -75,7 +85,8 @@ export function FileTable({ pane, path, onDragStart, onOpenFile, renderActions }
               </td>
             </tr>
           )}
-          {entries.map((entry) => {
+          {spaceAbove > 0 && <SpaceRow height={spaceAbove} />}
+          {entries.slice(first, end).map((entry) => {
             const isSelected = selectedNames.has(entry.name);
             return (
               <FileRow
@@ -98,6 +109,7 @@ export function FileTable({ pane, path, onDragStart, onOpenFile, renderActions }
               />
             );
           })}
+          {spaceBelow > 0 && <SpaceRow height={spaceBelow} />}
         </tbody>
       </table>
       {!pane.isLoading && entries.length === 0 && (

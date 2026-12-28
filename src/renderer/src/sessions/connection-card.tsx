@@ -2,8 +2,8 @@ import { Check, CircleX, Copy, Dot, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import type { ConnectionStep, HostSummary } from '@shared/ipc-contract.js';
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
+import { request } from '../api/api-client.js';
+import { describeError } from '../helpers/error-messages.js';
 
 type ConnectionCardProps = {
   host: HostSummary;

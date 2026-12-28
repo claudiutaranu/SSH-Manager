@@ -1,6 +1,7 @@
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { use, useState, type ReactNode } from 'react';
 
+import { ActiveContext } from './active-context.js';
 import { Field } from './field.js';
 import { IconButton } from './icon-button.js';
 
@@ -17,6 +18,8 @@ type PasswordFieldProps = {
 export function PasswordField({ onShow, children, ...field }: PasswordFieldProps): ReactNode {
   const [isVisible, setIsVisible] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
+  const isActive = use(ActiveContext);
+  if (!isActive && isVisible) setIsVisible(false);
 
   const toggle = async (): Promise<void> => {
     if (isVisible || !onShow) {

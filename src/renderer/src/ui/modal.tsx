@@ -17,6 +17,8 @@ function OpenModal({ title, size = 'small', onClose, children }: ModalProps): Re
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    // Opening gives the focus to the first button, which is the one that closes.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => {
       dialog?.close();
     };
@@ -29,7 +31,8 @@ function OpenModal({ title, size = 'small', onClose, children }: ModalProps): Re
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        // React also tells the windows below, and those stay open.
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <header>

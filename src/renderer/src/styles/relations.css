@@ -1,0 +1,172 @@
+.relations-diagram {
+  flex: 1;
+  min-height: 0;
+}
+.relations-diagram .react-flow {
+  --xy-background-color: var(--deep);
+  --xy-background-pattern-color: var(--line);
+  --xy-controls-button-background-color: var(--anthracite);
+  --xy-controls-button-background-color-hover: var(--raised);
+  --xy-controls-button-border-color: var(--line);
+  --xy-minimap-background-color: var(--anthracite);
+  --xy-minimap-node-background-color: var(--control);
+  --xy-attribution-background-color: transparent;
+}
+.relations-diagram .react-flow__handle {
+  min-width: 0;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.relations-diagram .react-flow__controls-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+}
+.relations-diagram .react-flow__controls-button svg {
+  width: 12px;
+  height: 12px;
+  fill: currentcolor;
+}
+.relation-sign {
+  fill: none;
+  stroke: var(--control);
+  stroke-width: 1.5;
+}
+.relation.selected .relation-sign {
+  stroke: var(--lime);
+}
+.relation .react-flow__edge-path {
+  stroke: var(--control);
+  stroke-width: 1.5;
+}
+.relation.guessed .react-flow__edge-path {
+  stroke-dasharray: 5 4;
+}
+.relation.selected .react-flow__edge-path {
+  stroke: var(--lime);
+}
+/* The layout counts on these sizes: see diagram-layout.ts. */
+.table-card {
+  width: 240px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--anthracite);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.react-flow__node:focus-visible {
+  outline: none;
+}
+.react-flow__node:is(.selected, :focus-visible) .table-card {
+  border-color: var(--lime);
+}
+.table-card h5 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 38px;
+  margin: 0;
+  padding: 0 12px;
+  background: var(--raised);
+  font-weight: 600;
+  font-size: 13px;
+}
+.table-card.current h5 {
+  background: var(--green);
+}
+.table-card h5 svg {
+  flex: none;
+}
+.table-card :is(h5, li) > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-card li {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+}
+.table-card li > :is(svg, i) {
+  flex: none;
+  width: 13px;
+  color: var(--muted);
+}
+.table-card li > .primary-key {
+  color: var(--lime);
+}
+.table-card li small {
+  flex: none;
+  max-width: 96px;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font: 11px var(--mono);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-card .more {
+  padding-left: 33px;
+  color: var(--muted);
+}
+.guessed-legend {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.guessed-legend i {
+  width: 24px;
+  border-top: 1.5px dashed var(--muted);
+}
+.relation-pulse {
+  fill: #fff;
+  filter: drop-shadow(0 0 3px var(--lime)) drop-shadow(0 0 6px var(--lime));
+  opacity: 0;
+  animation: relation-pulse 6s ease-in-out infinite;
+}
+/* A short journey, then a long rest. */
+@keyframes relation-pulse {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  24% {
+    opacity: 1;
+  }
+  27%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+.pulse-setting {
+  gap: 7px;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pulse-setting[aria-pressed='true'] {
+  color: var(--text);
+}
+.pulse-setting[aria-pressed='true'] svg {
+  color: var(--lime);
+  fill: var(--lime);
+  filter: drop-shadow(0 0 5px var(--lime));
+}
+.relation-count {
+  flex: none;
+  white-space: nowrap;
+}

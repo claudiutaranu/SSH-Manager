@@ -9,11 +9,15 @@ files:
   - package.json
   - '!**/*.map'
   - '!**/*.node'
+  - '!node_modules/{cpu-features,nan,buildcheck}/**'
+  - '!node_modules/zod/src/**'
 # ssh2 falls back to plain JavaScript, so there is nothing native to compile per platform.
 npmRebuild: false
 asar: true
 electronFuses:
   runAsNode: false
+  # The page has an address of its own, so it needs no access to files.
+  grantFileProtocolExtraPrivileges: false
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true

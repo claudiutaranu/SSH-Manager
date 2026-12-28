@@ -4,11 +4,11 @@ import { z } from 'zod';
 
 import { HOST_ICONS } from '@shared/host-icons.js';
 import type { ShareSelection } from '@shared/ipc-contract.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { ImportSource } from '../import/import-source.js';
 import { readPublicPart } from '../inventory/key-catalog.js';
 import { DEFAULT_KDF_COST, type VaultCrypto } from '../vault/vault-crypto.js';
-import { kdfSchema, sealedBoxSchema, type KdfSettings, type VaultData } from '../vault/vault-schema.js';
+import { KDF_LIMITS, kdfSchema, sealedBoxSchema, type KdfSettings, type VaultData } from '../vault/vault-schema.js';
 
 const SHARE_FORMAT = 'ssh-manager-share';
 const SHARE_VERSION = 1;
@@ -18,7 +18,11 @@ const shareFileSchema = z.strictObject({
   format: z.literal(SHARE_FORMAT),
   version: z.literal(SHARE_VERSION),
   id: z.uuid(),
-  kdf: kdfSchema,
+  // The app writes nothing stronger, and a file asking for more would keep the whole app waiting.
+  kdf: kdfSchema.extend({
+    operations: z.int().min(KDF_LIMITS.minOperations).max(DEFAULT_KDF_COST.operations),
+    memoryBytes: z.int().min(KDF_LIMITS.minMemoryBytes).max(DEFAULT_KDF_COST.memoryBytes),
+  }),
   box: sealedBoxSchema,
 });
 

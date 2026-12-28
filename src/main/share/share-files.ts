@@ -1,9 +1,10 @@
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import type { ImportPreview, ShareSelection } from '@shared/ipc-contract.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { Prompts } from '../app/prompts.js';
+import { writeWholeFile } from '../files/write-whole-file.js';
 import type { ImportSession } from '../import/import-session.js';
 import type { VaultCrypto } from '../vault/vault-crypto.js';
 import type { VaultService } from '../vault/vault-service.js';
@@ -17,7 +18,6 @@ type Dependencies = {
 };
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
-const OWNER_ONLY = 0o600;
 
 /** Saves chosen hosts for a colleague, and opens what a colleague has sent. */
 export class ShareFiles {
@@ -33,7 +33,8 @@ export class ShareFiles {
     const { vault, crypto, prompts } = this.dependencies;
     const path = await prompts.chooseShareLocation();
     if (path === null) return false;
-    await writeFile(path, createShareFile(crypto, vault.read(), selection), { mode: OWNER_ONLY });
+    const content = createShareFile(crypto, vault.read(), selection);
+    await writeWholeFile(path, (write) => write(content));
     return true;
   }
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { saveDatabaseLoginSchema } from '@shared/database.js';
+import { isPasswordLongEnough } from '@shared/password-policy.js';
 import { usernameSchema, labelSchema, hostInputSchema, keyInputSchema } from '@shared/host-input.js';
 import type { Channel, RequestMap } from '@shared/ipc-contract.js';
 
@@ -9,6 +11,10 @@ const MAX_IMPORT_ITEMS = 10_000;
 const MAX_LOG_LENGTH = 20_000;
 const MAX_TEXT_LENGTH = 20 * 1024 * 1024;
 const MAX_VERSION_LENGTH = 100;
+/** MySQL allows 64 characters. */
+const MAX_NAME_LENGTH = 256;
+const MAX_SQL_LENGTH = 1024 * 1024;
+const MAX_PAGE = 1_000_000_000;
 const MAX_FILES = 500;
 
 const importIds = z.array(z.string().max(40)).max(MAX_IMPORT_ITEMS);
@@ -19,6 +25,15 @@ const sessionId = z.uuid();
 const path = z.string().min(1).max(4096);
 const paths = z.array(path).min(1).max(MAX_FILES);
 const cells = z.int().min(1).max(MAX_TERMINAL_CELLS);
+const name = z.string().min(1).max(MAX_NAME_LENGTH);
+const databaseRef = { sessionId, loginId: z.uuid() };
+const table = { ...databaseRef, database: name, table: name };
+const query = z.strictObject({ ...databaseRef, database: name.nullable(), sql: z.string().min(1).max(MAX_SQL_LENGTH) });
+const documentText = z.string().max(MAX_SQL_LENGTH);
+const documentQuery = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('find'), filter: documentText, sort: documentText }),
+  z.strictObject({ type: z.literal('aggregate'), pipeline: documentText }),
+]);
 const terminalDimensions = z.strictObject({ sessionId, columns: cells, rows: cells });
 
 export const requestSchemas: { [C in Channel]: z.ZodType<RequestMap[C]> } = {
@@ -57,7 +72,7 @@ export const requestSchemas: { [C in Channel]: z.ZodType<RequestMap[C]> } = {
   'share:save': z.strictObject({
     hostIds: z.array(z.uuid()).min(1).max(MAX_IMPORT_ITEMS),
     includesSecrets: z.boolean(),
-    password: secret,
+    password: secret.refine(isPasswordLongEnough),
   }),
   'share:choose': nothing,
   'share:open': z.strictObject({ password: secret }),
@@ -85,6 +100,23 @@ export const requestSchemas: { [C in Channel]: z.ZodType<RequestMap[C]> } = {
   'files:download': z.strictObject({ sessionId, path }),
   'files:create-directory': z.strictObject({ sessionId, path }),
   'files:rename': z.strictObject({ sessionId, from: path, to: path }),
+  'database:logins': z.strictObject({ sessionId }),
+  'database:save-login': saveDatabaseLoginSchema,
+  'database:forget-login': z.strictObject(databaseRef),
+  'database:overview': z.strictObject(databaseRef),
+  'database:tables': z.strictObject({ ...databaseRef, database: name }),
+  'database:rows': z.strictObject({
+    ...table,
+    page: z.int().nonnegative().max(MAX_PAGE),
+    sort: z.strictObject({ column: name, isDescending: z.boolean() }).nullable(),
+  }),
+  'database:structure': z.strictObject(table),
+  'database:schema': z.strictObject({ ...databaseRef, database: name }),
+  'database:query': query,
+  'database:documents': z.strictObject({ ...table, query: documentQuery, page: z.int().nonnegative().max(MAX_PAGE) }),
+  'database:export-documents': z.strictObject({ ...table, query: documentQuery }),
+  'database:export-table': z.strictObject(table),
+  'database:export-query': query,
   'files:delete': z.strictObject({ sessionId, path, type: z.enum(['directory', 'file', 'link', 'other']) }),
 };
 

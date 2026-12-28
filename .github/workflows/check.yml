@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A release goes through the same checks.
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,5 +23,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Linux machines at GitHub come with both. Without them the tests of these databases are skipped.
+      - name: Find the database servers
+        if: runner.os == 'Linux'
+        run: |
+          echo "TEST_POSTGRES=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1)" >> "$GITHUB_ENV"
+          echo "TEST_MYSQLD=$(command -v mysqld || true)" >> "$GITHUB_ENV"
+          # Ubuntu lets MySQL use only its own folders, and the tests make a new one.
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mysqld || true
       - run: npm run check
       - run: npm run build
+      # Ubuntu stops the sandbox of the browser inside Electron unless this is turned off first.
+      - name: Try the whole app
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a npm run test:e2e

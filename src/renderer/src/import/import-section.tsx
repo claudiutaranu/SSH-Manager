@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { request } from '../app/api-client.js';
+import { request } from '../api/api-client.js';
 import { useImport } from './use-import.js';
 
 export function ImportSection(): ReactNode {

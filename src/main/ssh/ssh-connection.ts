@@ -3,6 +3,7 @@ import { Client, type ClientChannel, type KeyboardInteractiveCallback, type Prom
 import type { VaultData, VaultHost } from '../vault/vault-schema.js';
 import { ConnectionLog, type StepListener } from './connection-log.js';
 import { findTrustProblem } from './host-trust.js';
+import type { CommandResult } from './server-shell.js';
 import { SftpSession } from './sftp-session.js';
 import { resolveCredentials } from './ssh-credentials.js';
 import { SshError } from './ssh-errors.js';
@@ -16,9 +17,16 @@ export type ConnectOptions = {
   onStep?: StepListener;
 };
 
+export type TunnelTarget = { hostname: string; port: number };
+
+/** What a server answers when tunnels are turned off in its settings. */
+const ADMINISTRATIVELY_PROHIBITED = 1;
+const TUNNEL_SOURCE = '127.0.0.1';
 export const CONNECT_TIMEOUT_MS = 15_000;
 const KEEPALIVE_INTERVAL_MS = 20_000;
 const MAX_MISSED_KEEPALIVES = 3;
+/** Commands of this app answer with a few words. A start-up file of the shell may print more. */
+const MAX_OUTPUT_LENGTH = 100_000;
 const TERMINAL_TYPE = 'xterm-256color';
 
 function toConnectError(error: Error, host: VaultHost): SshError {
@@ -158,7 +166,60 @@ export class SshConnection {
     return new Promise((resolve, reject) => {
       this.client.sftp((error, sftp) => {
         if (error) reject(new SshError('SFTP_FAILED', 'The server does not allow SFTP', { cause: error }));
-        else resolve(new SftpSession(sftp));
+        else resolve(new SftpSession(sftp, (command) => this.run(command)));
+      });
+    });
+  }
+
+  /** Never fails: a server that runs no commands simply gives no code. */
+  private run(command: string): Promise<CommandResult> {
+    return new Promise((resolve) => {
+      let output = '';
+      let code: number | null = null;
+      const finish = (): void => {
+        resolve({ code, output });
+      };
+      if (this.closed) {
+        finish();
+        return;
+      }
+      this.client.once('close', finish);
+      this.client.exec(command, (error, channel) => {
+        if (error) {
+          finish();
+          return;
+        }
+        channel.on('error', () => undefined);
+        channel.on('data', (data: Buffer) => {
+          if (output.length < MAX_OUTPUT_LENGTH) output += data.toString();
+        });
+        channel.stderr.resume();
+        channel.on('exit', (exitCode: number | null) => {
+          code = exitCode;
+        });
+        channel.on('close', () => {
+          this.client.off('close', finish);
+          finish();
+        });
+        channel.end();
+      });
+    });
+  }
+
+  /** Reaches a service that only the server can see, without opening a port on either side. */
+  openTunnel({ hostname, port }: TunnelTarget): Promise<ClientChannel> {
+    this.assertOpen();
+    return new Promise((resolve, reject) => {
+      this.client.forwardOut(TUNNEL_SOURCE, 0, hostname, port, (error, channel) => {
+        if (!error) {
+          // A database that goes away must not close the app. Its queries fail on their own.
+          channel.on('error', () => undefined);
+          resolve(channel);
+          return;
+        }
+        const isForbidden = 'reason' in error && error.reason === ADMINISTRATIVELY_PROHIBITED;
+        const code = isForbidden ? 'TUNNEL_FORBIDDEN' : 'TUNNEL_FAILED';
+        reject(new SshError(code, `The server could not reach ${hostname}:${port}`, { cause: error }));
       });
     });
   }

@@ -42,7 +42,8 @@
   position: relative;
   align-self: center;
   justify-self: center;
-  height: min(66vh, 44vw);
+  /* Large in a small window, but no giant on a large screen. */
+  height: min(58vh, 40vw, 470px);
   margin-bottom: 30px;
 }
 .gate-form {

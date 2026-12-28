@@ -1,22 +1,22 @@
-import { FolderPlus, Plus, Search } from 'lucide-react';
+import { FolderPlus, Plus } from 'lucide-react';
 import { useState, type ReactNode, type RefObject } from 'react';
 
 import type { GroupSummary, HostSummary, Inventory } from '@shared/ipc-contract.js';
 import brandTile from '../assets/brand-tile.png';
-import { describeError } from '../app/error-messages.js';
 import { GroupPrompt } from './group-prompt.js';
 import { AppRail } from './app-rail.js';
 import { ConnectedNow } from './connected-now.js';
 import { GroupRail } from './group-rail.js';
 import { groupHosts } from './host-groups.js';
 import type { HostStatus } from './host-icon.js';
+import { HostSearch } from './host-search.js';
 import { HostList, type HostListActions } from './host-list.js';
 import { useSelectedGroup } from './use-selected-group.js';
-import { shortcutLabel } from '../app/platform.js';
 import { selectOnline, useSessionStore } from '../sessions/session-store.js';
-import { useInventoryChange } from '../app/use-inventory.js';
+import { useInventoryChange } from '../api/use-inventory.js';
 import { Credit } from '../ui/credit.js';
 import { OfflineNotice } from '../ui/offline-notice.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 type HostSidebarProps = {
   inventory: Inventory;
@@ -92,26 +92,7 @@ export function HostSidebar(props: HostSidebarProps): ReactNode {
         }}
       />
       <div className="hosts-pane">
-        <form
-          className="search"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            connectFirst();
-          }}
-        >
-          <Search size={ICON_SIZE} aria-hidden />
-          <input
-            ref={searchRef}
-            aria-label="Search all hosts"
-            placeholder="Search all hosts"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
-          />
-          <kbd>{shortcutLabel('K')}</kbd>
-        </form>
+        <HostSearch text={search} inputRef={searchRef} onChange={setSearch} onSubmit={connectFirst} />
         <div className="create">
           <button
             type="button"
@@ -133,11 +114,7 @@ export function HostSidebar(props: HostSidebarProps): ReactNode {
           </button>
         </div>
         <div className="host-scroll" key={isSearching ? 'search' : selectedId}>
-          {failure && (
-            <p className="error" role="alert">
-              {describeError(failure)}
-            </p>
-          )}
+          <ErrorMessage error={failure} />
           {!isSearching && <ConnectedNow />}
           {isSearching && found.length === 0 && <p className="empty">No matching hosts.</p>}
           {shown.map((entry) => (

@@ -1,7 +1,7 @@
 import type { FileEntry } from './ipc-contract.js';
 
 export type SortColumn = 'name' | 'modifiedAt' | 'size' | 'kind';
-export type Sort = { column: SortColumn; isDescending: boolean };
+type Sort = { column: SortColumn; isDescending: boolean };
 export type FileFilter = { text: string; showsHidden: boolean; sort: Sort };
 
 const PERMISSION_LETTERS = ['r', 'w', 'x'] as const;
@@ -24,9 +24,12 @@ export function formatPermissions({ type, permissions }: Pick<FileEntry, 'type' 
   return TYPE_LETTERS[type] + letters.join('');
 }
 
+/** Much faster than comparing with the language given anew for every pair. */
+const NAMES = new Intl.Collator('en', { numeric: true });
+
 function compareBy(column: SortColumn, left: FileEntry, right: FileEntry): number {
   if (column === 'modifiedAt' || column === 'size') return left[column] - right[column];
-  if (column === 'kind') return kindOf(left).localeCompare(kindOf(right), 'en');
+  if (column === 'kind') return NAMES.compare(kindOf(left), kindOf(right));
   return 0;
 }
 
@@ -41,7 +44,7 @@ export function arrangeFiles(entries: readonly FileEntry[], { text, showsHidden,
       const byFolder = isFolder(right) - isFolder(left);
       if (byFolder !== 0) return byFolder;
       const byColumn = compareBy(sort.column, left, right);
-      const byName = left.name.localeCompare(right.name, 'en', { numeric: true });
+      const byName = NAMES.compare(left.name, right.name);
       return byColumn === 0 ? byName * (sort.column === 'name' ? direction : 1) : byColumn * direction;
     });
 }

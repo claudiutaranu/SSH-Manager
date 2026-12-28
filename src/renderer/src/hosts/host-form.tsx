@@ -6,7 +6,6 @@ import { useController, useForm, type Control } from 'react-hook-form';
 import { DEFAULT_HOST_ICON } from '@shared/host-icons.js';
 import { hostInputSchema, type HostInput } from '@shared/host-input.js';
 import type { HostSummary, Inventory } from '@shared/ipc-contract.js';
-import { describeError } from '../app/error-messages.js';
 import { Field } from '../ui/field.js';
 import { AuthenticationPicker } from './authentication-picker.js';
 import { GroupPrompt } from './group-prompt.js';
@@ -15,7 +14,8 @@ import { HostPasswordField } from './host-password-field.js';
 import { IconButton } from '../ui/icon-button.js';
 import { KeyForm } from '../keys/key-form.js';
 import { Modal } from '../ui/modal.js';
-import { useInventoryChange } from '../app/use-inventory.js';
+import { useInventoryChange } from '../api/use-inventory.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 const DEFAULT_PORT = 22;
 
@@ -108,7 +108,7 @@ export function HostForm({ host, groupId, inventory, onClose }: HostFormProps): 
         }
       >
         <Field label="Name" icon={Tag} error={errors.label?.message}>
-          <input {...register('label')} autoFocus />
+          <input {...register('label')} data-autofocus />
         </Field>
         <HostIconPicker value={icon.value} onChange={icon.onChange} />
         <GroupField
@@ -140,11 +140,7 @@ export function HostForm({ host, groupId, inventory, onClose }: HostFormProps): 
             }}
           />
         )}
-        {failure && (
-          <p className="error" role="alert">
-            {describeError(failure)}
-          </p>
-        )}
+        <ErrorMessage error={failure} />
         <div className="actions">
           {host && (
             <button

@@ -16,7 +16,7 @@ import {
 } from './vault-schema.js';
 import type { VaultStore } from './vault-store.js';
 
-export type VaultDependencies = { crypto: VaultCrypto; envelope: VaultEnvelope; store: VaultStore };
+type VaultDependencies = { crypto: VaultCrypto; envelope: VaultEnvelope; store: VaultStore };
 
 type Session = { dataKey: Uint8Array; data: VaultData; file: VaultFile };
 
@@ -109,6 +109,10 @@ export class VaultService {
     });
   }
 
+  assertUnlocked(): void {
+    this.requireSession();
+  }
+
   read(): VaultData {
     return this.requireSession().data;
   }
@@ -132,14 +136,6 @@ export class VaultService {
     return this.runExclusive(() => {
       this.endSession();
       return Promise.resolve();
-    });
-  }
-
-  /** The vault is locked afterwards: a backup can have a different password. */
-  restoreBackup(name: string): Promise<void> {
-    return this.runExclusive(async () => {
-      await this.store.restoreBackup(name);
-      this.endSession();
     });
   }
 

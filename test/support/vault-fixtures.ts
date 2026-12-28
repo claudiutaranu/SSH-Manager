@@ -30,6 +30,7 @@ export function buildHost(overrides: Partial<VaultHost> = {}): VaultHost {
     username: 'deploy',
     folderId: null,
     authentication: { type: 'password', password: 'server-secret' },
+    databases: [],
     ...overrides,
   };
 }

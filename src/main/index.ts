@@ -5,11 +5,14 @@ import { app, clipboard, dialog, shell, systemPreferences } from 'electron';
 import type { EventMap, EventName } from '@shared/ipc-contract.js';
 import { startAutoLock } from './app/auto-lock.js';
 import { Connector } from './sessions/connector.js';
-import { FileTransfers } from './sessions/file-transfers.js';
+import { FilesBeingWritten } from './remote-files/files-being-written.js';
+import { FileTransfers } from './remote-files/file-transfers.js';
 import { registerIpcRoutes } from './ipc/ipc-router.js';
 import { createMainWindow, loadPage } from './app/main-window.js';
+import { reservePageScheme } from './app/page-protocol.js';
 import { deviceSecurity } from './app/device-security.js';
 import { Prompts } from './app/prompts.js';
+import { Databases } from './database/databases.js';
 import { ImportSession } from './import/import-session.js';
 import { KeyCatalog } from './inventory/key-catalog.js';
 import { createRequestHandlers } from './ipc/request-handlers.js';
@@ -25,6 +28,7 @@ async function start(): Promise<void> {
     // A held key must repeat, as in every terminal, instead of offering accents. Only for this app.
     systemPreferences.setUserDefault('ApplePressAndHoldEnabled', 'boolean', false);
   }
+  reservePageScheme();
   await app.whenReady();
   const dataDirectory = app.getPath('userData');
   const filePath = join(dataDirectory, 'main.vault.json');
@@ -43,12 +47,18 @@ async function start(): Promise<void> {
       emit('terminal:data', { sessionId, data });
     },
     onClosed: (sessionId, wasLost) => {
+      void databases.close(sessionId);
       emit('session:closed', { sessionId, wasLost });
     },
   });
-  const prompts = new Prompts(window);
+  const prompts = new Prompts(window, () => {
+    vault.assertUnlocked();
+  });
+  const databases = new Databases({ vault, sessions, prompts });
+  const files = new FilesBeingWritten();
   const transfers = new FileTransfers({
     sessions,
+    files,
     prompts,
     reportProgress: (progress) => {
       emit('transfer:progress', progress);
@@ -85,10 +95,12 @@ async function start(): Promise<void> {
     sessions,
     connector,
     transfers,
+    files,
     prompts,
     catalog,
     imports,
     shares,
+    databases,
     quickUnlock,
     lock,
     revealVaultFile,
@@ -108,8 +120,21 @@ async function start(): Promise<void> {
   });
   window.on('closed', () => {
     stopAutoLock();
-    sessions.closeAll();
     app.quit();
+  });
+  let hasCleanedUp = false;
+  app.on('will-quit', (event) => {
+    if (hasCleanedUp) return;
+    // Half of a copied file and long queries are removed through the connections, so those go last.
+    event.preventDefault();
+    void Promise.all([transfers.finishAll(), databases.closeAll()]).finally(() => {
+      hasCleanedUp = true;
+      sessions.closeAll();
+      // Electron ignores this while it is still telling everyone that it is about to quit.
+      setImmediate(() => {
+        app.quit();
+      });
+    });
   });
   await loadPage(window);
 }

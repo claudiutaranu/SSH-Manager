@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DEFAULT_HOST_ICON } from '@shared/host-icons.js';
 import type { ImportReport, ImportSelection } from '@shared/ipc-contract.js';
 
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import { ensureGroup } from '../inventory/groups.js';
 import type { KeyCatalog } from '../inventory/key-catalog.js';
 import type { VaultData, VaultHost } from '../vault/vault-schema.js';
@@ -65,6 +65,7 @@ export function applyImport(
         username: host.username || selection.defaultUsername,
         folderId,
         authentication: toAuthentication(host, keysById.get(host.keyId ?? ''), withKeys.savedIds),
+        databases: [],
       };
       return { ...withGroup, hosts: [...withGroup.hosts, added] };
     }, withKeys.data);

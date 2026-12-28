@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 
 import type { DirectoryListing, FileEntry } from '@shared/ipc-contract.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 
 const PERMISSION_BITS = 0o7777;
 

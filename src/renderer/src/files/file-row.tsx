@@ -2,9 +2,9 @@ import { File, FileSymlink, Folder, FolderSymlink } from 'lucide-react';
 import type { DragEvent, ReactNode } from 'react';
 
 import { formatPermissions, kindOf } from '@shared/file-list.js';
+import { formatDate, formatSize } from '@shared/format.js';
 import type { FileEntry } from '@shared/ipc-contract.js';
-import { isMac } from '../app/platform.js';
-import { formatDate, formatSize } from './file-paths.js';
+import { hasCommandKey } from '../helpers/platform.js';
 
 type FileRowProps = {
   entry: FileEntry;
@@ -35,7 +35,7 @@ export function FileRow({ entry, isSelected, onSelect, onOpen, onDragStart, acti
         <button
           type="button"
           onClick={(event) => {
-            onSelect(isMac ? event.metaKey : event.ctrlKey);
+            onSelect(hasCommandKey(event));
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return;

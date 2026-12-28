@@ -3,7 +3,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import type { TouchIdStatus } from '@shared/ipc-contract.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { VaultService } from './vault-service.js';
 
 /** What the operating system offers. Kept apart so the rules below can be tested anywhere. */
@@ -28,6 +28,7 @@ const savedSchema = z.strictObject({
   /** Null while the password is needed first. */
   key: z.strictObject({ protectedKey: z.string(), bootSession: z.string() }).nullable(),
 });
+const protectedSchema = z.strictObject({ dataKey: z.string(), bootSession: z.string() });
 type Saved = z.infer<typeof savedSchema>;
 
 const OWNER_ONLY = 0o600;
@@ -63,14 +64,13 @@ export class QuickUnlock {
     await rm(this.dependencies.filePath, { force: true });
   }
 
-  /** Called whenever the vault was opened another way, or its key has changed. */
+  /** Called whenever the vault was opened another way, or its key has changed. Never fails: the vault is open. */
   async refresh(): Promise<void> {
     if ((await this.read()) === null) return;
     try {
       await this.saveKey();
     } catch {
-      // The vault is open, so a problem with the keychain must not look like a failed unlock.
-      await this.write({ key: null });
+      await this.forgetKey();
     }
   }
 
@@ -82,10 +82,12 @@ export class QuickUnlock {
     }
     await this.confirm('unlock your servers');
     try {
-      await vault.unlockWithDataKey(await device.reveal(protectedKey));
+      const { dataKey, bootSession } = protectedSchema.parse(JSON.parse(await device.reveal(protectedKey)));
+      if (bootSession !== (await device.bootSession())) throw new Error('Saved before the computer restarted');
+      await vault.unlockWithDataKey(dataKey);
     } catch (error) {
       // For example after a backup was restored: the key belongs to another version of the vault.
-      await this.write({ key: null });
+      await this.forgetKey();
       throw new AppError('TOUCH_ID_NEEDS_PASSWORD', 'The saved key does not open this vault', { cause: error });
     }
   }
@@ -100,8 +102,20 @@ export class QuickUnlock {
 
   private async saveKey(): Promise<void> {
     const { vault, device } = this.dependencies;
-    const protectedKey = await device.protect(vault.exportDataKey());
-    await this.write({ key: { protectedKey, bootSession: await device.bootSession() } });
+    const bootSession = await device.bootSession();
+    // Also inside the protected part, where nobody can change it to keep an old key working.
+    const protectedKey = await device.protect(JSON.stringify({ dataKey: vault.exportDataKey(), bootSession }));
+    await this.write({ key: { protectedKey, bootSession } });
+  }
+
+  /** Touch ID stays turned on, and works again after the password was typed. */
+  private async forgetKey(): Promise<void> {
+    try {
+      await this.write({ key: null });
+    } catch {
+      // The disk may be full. Without the file Touch ID is off, which is better than an old key.
+      await rm(this.dependencies.filePath, { force: true }).catch(() => undefined);
+    }
   }
 
   private async usableKey(saved: Saved | null): Promise<string | null> {

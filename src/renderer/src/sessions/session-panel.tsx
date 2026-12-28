@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import type { Inventory } from '@shared/ipc-contract.js';
+import { DatabasePanel } from '../database/database-panel.js';
 import { EditorPanel } from '../editor/editor-panel.js';
 import { useEditorStore } from '../editor/editor-store.js';
 import { FileBrowser } from '../files/file-browser.js';
@@ -11,6 +12,7 @@ import { SessionHeader } from './session-header.js';
 import { useSessionStore, type Session } from './session-store.js';
 import { TerminalView } from './terminal-view.js';
 
+const VIEWS_WITH_FILES = new Set<Session['view']>(['split', 'files', 'editor']);
 const TWO_COLUMNS_UP_TO = 4;
 
 type SessionPanelProps = {
@@ -80,7 +82,7 @@ export function SessionPanel({ isActive, inventory, onReconnect, welcome }: Sess
               <FileBrowser
                 sessionId={connectionId}
                 title={title}
-                isVisible={isCurrent && shownView !== 'terminal'}
+                isVisible={isCurrent && VIEWS_WITH_FILES.has(shownView)}
                 hasComputerPane={shownView === 'files'}
                 onCopying={(isCopying) => {
                   markCopying(id, isCopying);
@@ -94,6 +96,11 @@ export function SessionPanel({ isActive, inventory, onReconnect, welcome }: Sess
                 tabId={id}
                 connectionId={connectionId}
                 isVisible={shownView === 'editor'}
+                isActive={isFocused}
+              />
+              <DatabasePanel
+                source={{ tabId: id, sessionId: connectionId }}
+                isVisible={shownView === 'database'}
                 isActive={isFocused}
               />
             </section>

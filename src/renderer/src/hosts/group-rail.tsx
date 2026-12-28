@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { toInitials } from '@shared/group-initials.js';
+import { useDropTarget } from '../helpers/use-drop-target.js';
 import { isHostDrag, readDraggedHost } from './host-drag.js';
 import type { HostGroup } from './host-groups.js';
 
@@ -16,7 +17,12 @@ type GroupButtonProps = {
 };
 
 function GroupButton({ label, initials, isSelected, isOnline, onSelect, onDropHost }: GroupButtonProps): ReactNode {
-  const [isDropTarget, setIsDropTarget] = useState(false);
+  const { isDropTarget, dropHandlers } = useDropTarget({
+    accepts: isHostDrag,
+    onDrop: (event) => {
+      onDropHost(readDraggedHost(event));
+    },
+  });
   return (
     <button
       type="button"
@@ -24,22 +30,7 @@ function GroupButton({ label, initials, isSelected, isOnline, onSelect, onDropHo
       aria-current={isSelected}
       title={label}
       onClick={onSelect}
-      onDragOver={(event) => {
-        if (!isHostDrag(event)) return;
-        event.preventDefault();
-        setIsDropTarget(true);
-      }}
-      onDragLeave={(event) => {
-        // Moving over a child also fires "leave"; only a real exit should clear the highlight.
-        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        setIsDropTarget(false);
-      }}
-      onDrop={(event) => {
-        setIsDropTarget(false);
-        if (!isHostDrag(event)) return;
-        event.preventDefault();
-        onDropHost(readDraggedHost(event));
-      }}
+      {...dropHandlers}
     >
       <span className={isOnline ? 'group-tile online' : 'group-tile'} aria-hidden>
         {initials}

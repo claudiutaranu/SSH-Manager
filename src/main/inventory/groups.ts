@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { VaultData } from '../vault/vault-schema.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { VaultChange } from './hosts.js';
 
 type Group = VaultData['folders'][number];

@@ -1,4 +1,5 @@
 import type { HandlerDependencies, RequestHandlers } from './handler-types.js';
+import { createDatabaseHandlers } from './handlers/database-handlers.js';
 import { createFileHandlers } from './handlers/file-handlers.js';
 import { createImportHandlers } from './handlers/import-handlers.js';
 import { createInventoryHandlers } from './handlers/inventory-handlers.js';
@@ -16,5 +17,6 @@ export function createRequestHandlers(dependencies: HandlerDependencies): Reques
     ...createShareHandlers(dependencies),
     ...createSessionHandlers(dependencies),
     ...createFileHandlers(dependencies),
+    ...createDatabaseHandlers(dependencies),
   };
 }

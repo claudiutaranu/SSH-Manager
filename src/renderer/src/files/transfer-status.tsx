@@ -1,10 +1,10 @@
 import { Square } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { formatSize } from '@shared/format.js';
 import type { EventMap } from '@shared/ipc-contract.js';
 import { addSample, formatDuration, measureRate, type TransferSample } from '@shared/transfer-rate.js';
-import { request } from '../app/api-client.js';
-import { formatSize } from './file-paths.js';
+import { request } from '../api/api-client.js';
 
 type Progress = EventMap['transfer:progress'];
 type Transfer = { progress: Progress; samples: TransferSample[] };

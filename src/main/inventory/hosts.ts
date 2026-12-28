@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { HostInput } from '@shared/host-input.js';
 import type { Inventory } from '@shared/ipc-contract.js';
 import type { VaultData, VaultHost } from '../vault/vault-schema.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { KeyCatalog } from './key-catalog.js';
 
 export type VaultChange = (data: VaultData) => VaultData;
@@ -54,6 +54,7 @@ export function saveHost(input: HostInput): VaultChange {
       username,
       folderId: input.groupId === '' ? null : input.groupId,
       authentication: toAuthentication(input, current),
+      databases: current?.databases ?? [],
     };
     const hosts = current ? data.hosts.map((item) => (item.id === host.id ? host : item)) : [...data.hosts, host];
     return { ...data, hosts };

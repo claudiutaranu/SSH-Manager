@@ -2,13 +2,12 @@ import { useMutation } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import { isPasswordLongEnough, MIN_PASSWORD_LENGTH } from '@shared/password-policy.js';
-
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
+import { request } from '../api/api-client.js';
 import { Field } from '../ui/field.js';
 import { TouchIdButton } from './touch-id-button.js';
+import { isUsable, NewPasswordFields, NO_PASSWORD } from '../ui/new-password-fields.js';
 import { PasswordField } from '../ui/password-field.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 type Mode = 'create' | 'unlock' | 'recover';
 type UnlockScreenProps = { vaultExists: boolean; onUnlocked: (recoveryKey: string | null) => Promise<void> };
@@ -45,20 +44,18 @@ async function openVault({ mode, password, recoveryKey }: Credentials): Promise<
 export function UnlockScreen({ vaultExists, onUnlocked }: UnlockScreenProps): ReactNode {
   const [mode, setMode] = useState<Mode>(vaultExists ? 'unlock' : 'create');
   const [password, setPassword] = useState('');
-  const [repeated, setRepeated] = useState('');
+  const [created, setCreated] = useState(NO_PASSWORD);
   const [recoveryKey, setRecoveryKey] = useState('');
   const opening = useMutation({ mutationFn: openVault, onSuccess: onUnlocked });
 
   const setsPassword = mode !== 'unlock';
-  const isTooShort = setsPassword && !isPasswordLongEnough(password);
-  const isDifferent = setsPassword && repeated !== password;
-  const canSubmit = password !== '' && !isTooShort && !isDifferent && !opening.isPending;
+  const canSubmit = (setsPassword ? isUsable(created) : password !== '') && !opening.isPending;
   const text = TEXTS[mode];
 
   const switchMode = (next: Mode): void => {
     opening.reset();
     setPassword('');
-    setRepeated('');
+    setCreated(NO_PASSWORD);
     setMode(next);
   };
 
@@ -67,7 +64,7 @@ export function UnlockScreen({ vaultExists, onUnlocked }: UnlockScreenProps): Re
       className="gate-form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSubmit) opening.mutate({ mode, password, recoveryKey });
+        if (canSubmit) opening.mutate({ mode, password: setsPassword ? created.password : password, recoveryKey });
       }}
     >
       <h1>{text.title}</h1>
@@ -84,45 +81,30 @@ export function UnlockScreen({ vaultExists, onUnlocked }: UnlockScreenProps): Re
           />
         </Field>
       )}
-      <PasswordField
-        key={mode}
-        label={setsPassword ? 'New master password' : 'Master password'}
-        {...(setsPassword && { hint: `At least ${MIN_PASSWORD_LENGTH} characters. A few random words work best.` })}
-      >
-        {(type) => (
-          <input
-            type={type}
-            spellCheck={false}
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-            }}
-            autoFocus={mode !== 'recover'}
-          />
-        )}
-      </PasswordField>
-      {setsPassword && (
-        <PasswordField
-          label="Repeat password"
-          error={repeated !== '' && isDifferent ? 'The passwords do not match.' : undefined}
-        >
+      {setsPassword ? (
+        <NewPasswordFields
+          key={mode}
+          label="New master password"
+          value={created}
+          onChange={setCreated}
+          hasFocus={mode === 'create'}
+        />
+      ) : (
+        <PasswordField label="Master password">
           {(type) => (
             <input
               type={type}
               spellCheck={false}
-              value={repeated}
+              value={password}
               onChange={(event) => {
-                setRepeated(event.target.value);
+                setPassword(event.target.value);
               }}
+              autoFocus
             />
           )}
         </PasswordField>
       )}
-      {opening.error && (
-        <p className="error" role="alert">
-          {describeError(opening.error)}
-        </p>
-      )}
+      <ErrorMessage error={opening.error} />
       <button className="primary" type="submit" disabled={!canSubmit}>
         {opening.isPending && <span className="spinner" aria-hidden />}
         {opening.isPending ? text.pending : text.action}

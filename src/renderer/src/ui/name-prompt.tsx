@@ -7,14 +7,19 @@ import { Modal } from './modal.js';
 type NamePromptProps = {
   title: string;
   initialName: string;
+  /** The name of a file cannot hold everything that the name of a group or a key can. */
+  isFileName?: boolean;
   error?: string | undefined;
   onSubmit: (name: string) => void;
   onClose: () => void;
 };
 
-export function NamePrompt({ title, initialName, error, onSubmit, onClose }: NamePromptProps): ReactNode {
+export function NamePrompt(props: NamePromptProps): ReactNode {
+  const { title, initialName, isFileName = false, error, onSubmit, onClose } = props;
   const [name, setName] = useState(initialName);
-  const isValid = name.trim() !== '' && !name.includes('/') && name !== '.' && name !== '..';
+  const hasSlash = isFileName && name.includes('/');
+  const isReserved = isFileName && (name === '.' || name === '..');
+  const isValid = name.trim() !== '' && !hasSlash && !isReserved;
 
   return (
     <Modal title={title} onClose={onClose}>
@@ -24,14 +29,14 @@ export function NamePrompt({ title, initialName, error, onSubmit, onClose }: Nam
           if (isValid) onSubmit(name);
         }}
       >
-        <Field label="Name" icon={Tag} error={name.includes('/') ? 'The name cannot contain “/”.' : error}>
+        <Field label="Name" icon={Tag} error={hasSlash ? 'The name cannot contain “/”.' : error}>
           <input
             value={name}
             onChange={(event) => {
               setName(event.target.value);
             }}
             spellCheck={false}
-            autoFocus
+            data-autofocus
           />
         </Field>
         <div className="actions">

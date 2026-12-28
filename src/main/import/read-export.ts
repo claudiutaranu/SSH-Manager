@@ -3,7 +3,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { z } from 'zod';
 
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import { readPublicPart } from '../inventory/key-catalog.js';
 import type { ImportSource } from './import-source.js';
 

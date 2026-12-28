@@ -4,43 +4,79 @@
 
 <h1 align="center">SSH Manager</h1>
 
-<p align="center">A local SSH and SFTP client with an encrypted vault. No account, no server, no subscription.</p>
+<p align="center">
+  <strong>The Swiss knife for your servers.</strong><br>
+  Terminals, files, an editor and databases in one window. No account, no cloud, no subscription.
+</p>
 
-![Four servers side by side, with one command sent to all of them](docs/all-terminals.png)
+<p align="center">
+  <a href="https://github.com/claudiutaranu/SSH-Manager/releases">Download</a> ·
+  <a href="#what-is-inside">What is inside</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="#develop">Develop</a>
+</p>
 
-## Why we made it
+<p align="center">
+  <img src="docs/demo.gif" width="1040" alt="One command typed on four servers, a folder copied to a server, a file edited there, and a database shown as a diagram, queried and protected from changes">
+</p>
 
-At Verdon we look after our own servers. Our hosts, passwords and SSH keys had built up over the years in a commercial SSH client, and one day we wanted something simple: to have the same list on a second computer.
+## Why it exists
 
-That is when we noticed how little of it was in our hands. Syncing needed a subscription. Logging out would have cleared the data stored on the device. We found no documented way to export our hosts and keys. The app itself was good, but the list of keys to our servers should not depend on a plan or an account.
+Looking after a server usually takes a drawer full of tools. A terminal to log in. Another app to copy files. An editor that opens them. A database client, and a tunnel for it. Each has its own list of servers, its own passwords and, more and more often, its own account and monthly plan.
 
-So we built the tool we wanted:
+A developer should have all of that at hand, like a Swiss knife: **one window, one list of servers, one password.**
 
-- **Your data stays on your computer**, in one encrypted file that you can copy wherever you like.
-- **There is no account.** A master password opens the vault, and a recovery key gets you back in if you forget it.
-- **It does the daily work:** terminals, files, groups, and one command on several servers.
+| The usual way                                                          | Here                                                                                                                         |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Four apps, each with its own list of servers                           | Click a server once. Its terminal, files, editor and databases are tabs next to each other                                   |
+| Your servers and keys belong to an account, a plan and someone's cloud | They are in one encrypted file on your computer. Copy it, back it up, take it with you                                       |
+| The same command, typed again on every server                          | Type it once, on all the servers you tick                                                                                    |
+| A tunnel or an open port before you can look at a database             | The connection you already have is enough                                                                                    |
+| An unknown database, and nobody left to explain it                     | A diagram of its tables, also when nobody declared the relations                                                             |
+| A `DELETE` in the wrong window                                         | Databases can only be read, and before a file is deleted you see on which server                                             |
+| An upload that breaks off, and half a config file on a live site       | The whole new file arrives first, and only then takes the place of the old one. If anything is left unfinished, you are told |
 
-We use it ourselves. We are sharing it because others may have the same problem.
+## What is inside
 
-## Features
+### Terminal
 
-- **Encrypted vault** for hosts, passwords and SSH keys, with automatic backups and automatic lock
-- **Terminal** with tabs and several sessions on the same host. A lost connection comes back by itself when the network does
-- **Files over SFTP:** your computer on one side, the server on the other. Drag files and whole folders between them, or keep the server's files next to the terminal
-- **Editor:** open a file on the server in the editor of VS Code, inside the app, and save it back with `⌘S`
-- **All servers at once:** see every open terminal and type on the ones you select at the same time
-- **Groups and icons,** with drag and drop between groups
-- **SSH keys page** that shows where each key is used, finds identical copies and merges them
+- Tabs, several sessions on the same server, and every open terminal side by side
+- **One command on many servers:** each key goes to the ones you tick
+- A lost connection comes back by itself when the network does
+- When a login fails, a log says at which step, in plain words
+
+### Files and editor
+
+![The files of this computer next to those of a server](docs/files.png)
+
+- Your computer on one side, the server on the other. Drag files and whole folders between them
+- Before a file is replaced, you see the size and date of both, with a warning when the one that is there is newer
+- **The editor of VS Code** for files on the server. Save with `⌘S` or `Ctrl+S`. If a colleague saved in the meantime, nothing is overwritten without asking
+
+### Databases
+
+![A MySQL database as a diagram, with the relations of one table highlighted](docs/diagram.png)
+
+- **MySQL, MariaDB, PostgreSQL and MongoDB,** also several on one server
+- Browse rows or documents, sort, filter, and see columns and indexes
+- **A diagram of the whole database.** Click a table and lights run along its relations. MongoDB and tables without foreign keys get relations guessed from the names, drawn with a dashed line
+- SQL queries and MongoDB pipelines, with export to CSV or JSON
+- **For reading only.** Commands that change data are refused. An administrator's account can still do things from inside a query, such as calling a function that ends other connections, so an account that may only read is the safest
+
+### Keys, passwords and people
+
+![The first start: a master password for the vault](docs/create-vault.png)
+
+- **An encrypted vault** with a master password, a recovery key, automatic backups and automatic lock. Touch ID on Macs that have it
 - **Server identity checks:** if a server is new or its key has changed, the app stops before sending a password
-- **A log of every login** that says in plain words why a server did not let you in
-- **SSH agent support,** for agents such as the one in Bitwarden
-- **Touch ID** on Macs that have it. The master password is still needed after a restart
-- **Sharing with colleagues:** send the hosts you choose in an encrypted file, with or without their passwords and keys
-- [**Import from Termius**](docs/import-from-termius.md): select the hosts, keys and groups you want
+- A page for SSH keys that shows where each one is used, and merges identical copies
+- SSH agent support, for agents such as the one in Bitwarden
+- **Sharing with colleagues:** the servers you choose, in an encrypted file, with or without their passwords
+- Groups, icons, and [import from Termius](docs/import-from-termius.md)
 
 ## Status
 
-This is an early version. It has automated tests, including tests against a real OpenSSH server, but **no external security audit**. Keep a second copy of your keys in a password manager, and read [SECURITY.md](SECURITY.md) to see what the vault protects against and what it does not.
+This is an early version. It has about 700 automated tests, many of them against real SSH servers and databases, but **no external security audit**. Keep a second copy of your keys in a password manager, and read [SECURITY.md](SECURITY.md) to see what the vault protects against and what it does not.
 
 It is used on macOS. There are also Windows and Linux installers, but nobody has used those daily yet.
 
@@ -68,7 +104,7 @@ The installers may not be signed yet, so your system can warn you the first time
 <details>
 <summary>Build it yourself</summary>
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.24 or newer.
 
 ```bash
 git clone https://github.com/claudiutaranu/SSH-Manager.git
@@ -106,32 +142,46 @@ The backup opens with the master password that was valid when it was made.
 ## Develop
 
 ```bash
-npm run dev      # run the app with live reload
-npm run check    # formatting, types, lint and tests
-npm run format   # fix the formatting
+npm run dev         # run the app with live reload
+npm run check       # formatting, types, lint and all tests
+npm run test:unit   # only the fast tests, without any server
+npm run test:e2e    # builds the app, then opens it and uses it like a person
+npm run format      # fix the formatting
 ```
 
-The SSH tests start a temporary `sshd` on `127.0.0.1` only, and are skipped if it is not installed.
+The SSH tests start a temporary `sshd` on `127.0.0.1` only, and are skipped if it is not installed. The database tests do the same with MySQL, PostgreSQL and MongoDB when you say where they are: `TEST_MYSQLD=/usr/sbin/mysqld TEST_POSTGRES=/usr/lib/postgresql/16/bin TEST_MONGOD=/usr/bin/mongod npm test`.
 
 ```
 src/
   main/            Electron main process: the only part that sees secrets
     vault/         encryption, the file on disk, backups
     ssh/           connections, server identity, SFTP
-    sessions/      open connections and file transfers
-    files/         folders of this computer, copying folders, text files
+    sessions/      open connections
+    files/         files of this computer
+    remote-files/  copying, comparing and saving files on servers without leaving half of one unnoticed
     inventory/     hosts, groups, keys
     import/        reading and choosing from a Termius export
     share/         encrypted files for colleagues
+    database/      reading MySQL, MariaDB, PostgreSQL and MongoDB through SSH
     ipc/           checks and answers every request from the interface
     app/           window, dialogs, automatic lock
   preload/         the only bridge between the two sides
   renderer/        React interface: never receives private keys, or a password you did not ask to see
+    app/           the window: lock screen or workspace, keyboard shortcuts
+    api/           asks the main process, the only way to it
+    helpers/       small things that every screen uses, such as the texts of errors
+    ui/            the parts that screens are built from, such as fields, switches and dialogs
+    …              one folder for every area: hosts, sessions, files, editor, database, keys
   shared/          types and rules used by both sides
-test/              the same layout as src/main
+test/
+  unit/            single rules and parts, without any server, and the rules of this structure
+  integration/     real SSH servers and databases
+  interface/       screens, with a stand-in for the main process
+  e2e/             the whole app, used like a person does
+  support/         what the tests share
 ```
 
-Built with Electron, React, TypeScript, [ssh2](https://github.com/mscdex/ssh2), [xterm.js](https://xtermjs.org), [Monaco](https://github.com/microsoft/monaco-editor) and [libsodium](https://libsodium.org).
+Built with Electron, React, TypeScript, [ssh2](https://github.com/mscdex/ssh2), [mysql2](https://github.com/sidorares/node-mysql2), [node-postgres](https://github.com/brianc/node-postgres), [the MongoDB driver](https://github.com/mongodb/node-mongodb-native), [xterm.js](https://xtermjs.org), [Monaco](https://github.com/microsoft/monaco-editor), [React Flow](https://reactflow.dev) and [libsodium](https://libsodium.org).
 
 ## Release a new version
 

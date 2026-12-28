@@ -13,12 +13,12 @@ export type Session = {
   status: 'online' | 'lost' | 'closed';
   /** Why reconnecting was given up. */
   reason: string | null;
-  view: 'terminal' | 'split' | 'files' | 'editor';
+  view: 'terminal' | 'split' | 'files' | 'editor' | 'database';
   /** It came back on its own, so what the user is typing may be meant for the shell that is gone. */
   hasReturned: boolean;
   isCopying: boolean;
 };
-export type Page = 'sessions' | 'keys';
+type Page = 'sessions' | 'keys';
 
 type SessionState = {
   sessions: Session[];

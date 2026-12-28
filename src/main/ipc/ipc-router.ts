@@ -5,8 +5,8 @@ import { CHANNELS, DROPPED_FILES_CHANNEL, type Channel, type Result } from '@sha
 import { SshError } from '../ssh/ssh-errors.js';
 import { VaultError } from '../vault/vault-errors.js';
 import type { VaultService } from '../vault/vault-service.js';
-import { AppError } from '../app/app-error.js';
-import type { FileTransfers } from '../sessions/file-transfers.js';
+import { AppError } from '../app-error.js';
+import type { FileTransfers } from '../remote-files/file-transfers.js';
 import type { RequestHandlers } from './handler-types.js';
 import { droppedFilesSchema, requestSchemas } from './request-schemas.js';
 
@@ -69,9 +69,6 @@ export function registerIpcRoutes({ page, vault, handlers, transfers }: RouterOp
     channel: DROPPED_FILES_CHANNEL,
     schema: droppedFilesSchema,
     isAllowedWhileLocked: false,
-    handle: async (upload) => {
-      await transfers.upload(upload);
-      return null;
-    },
+    handle: (upload) => transfers.upload(upload),
   });
 }

@@ -2,13 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
 import { isPasswordLongEnough, MIN_PASSWORD_LENGTH } from '@shared/password-policy.js';
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
-import { useInventory } from '../app/use-inventory.js';
+import { request } from '../api/api-client.js';
+import { useInventory } from '../api/use-inventory.js';
 import { useImport } from '../import/use-import.js';
 import { PasswordField } from '../ui/password-field.js';
 import { SelectRow } from '../ui/select-row.js';
 import { HostPicker } from './host-picker.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 type PasswordInputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void };
 
@@ -66,11 +66,7 @@ function SendForm(): ReactNode {
         value={password}
         onChange={setPassword}
       />
-      {saving.error && (
-        <p className="error" role="alert">
-          {describeError(saving.error)}
-        </p>
-      )}
+      <ErrorMessage error={saving.error} />
       {saving.data?.isSaved === true && <p role="status">Saved. You can now send the file.</p>}
       <button className="primary" type="submit" disabled={!canSave}>
         {saving.isPending ? 'Encrypting…' : 'Save file'}

@@ -2,9 +2,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Fingerprint } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
-import { TOUCH_ID_QUERY } from '../app/touch-id-query.js';
+import { request } from '../api/api-client.js';
+import { TOUCH_ID_QUERY } from '../api/touch-id-query.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 const ICON_SIZE = 17;
 
@@ -31,11 +31,7 @@ export function TouchIdButton({ onUnlocked }: { onUnlocked: () => Promise<void> 
           Unlock with Touch ID
         </button>
       )}
-      {unlocking.error && (
-        <p className="error" role="alert">
-          {describeError(unlocking.error)}
-        </p>
-      )}
+      <ErrorMessage error={unlocking.error} />
     </>
   );
 }

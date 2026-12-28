@@ -2,6 +2,8 @@ import { join } from 'node:path';
 
 import { app, BrowserWindow, Menu, session, type MenuItemConstructorOptions } from 'electron';
 
+import { PAGE_URL, servePage } from './page-protocol.js';
+
 const WINDOW_BACKGROUND = '#2C2A2B';
 const TRAFFIC_LIGHTS = { x: 16, y: 17 };
 
@@ -49,9 +51,21 @@ export function createMainWindow(): BrowserWindow {
   return window;
 }
 
-export function loadPage(window: BrowserWindow): Promise<void> {
+export async function loadPage(window: BrowserWindow): Promise<void> {
+  const closing = new AbortController();
+  window.once('close', () => {
+    closing.abort();
+  });
   const developmentUrl = process.env.ELECTRON_RENDERER_URL;
-  // An installed app must ignore this variable, or it could be pointed at a hostile page.
-  if (!app.isPackaged && developmentUrl !== undefined) return window.loadURL(developmentUrl);
-  return window.loadFile(join(import.meta.dirname, '../renderer/index.html'));
+  try {
+    // An installed app must ignore this variable, or it could be pointed at a hostile page.
+    if (!app.isPackaged && developmentUrl !== undefined) await window.loadURL(developmentUrl);
+    else {
+      servePage(join(import.meta.dirname, '../renderer'));
+      await window.loadURL(PAGE_URL);
+    }
+  } catch (error) {
+    // Closing the window right away stops the loading, and is no failure to report.
+    if (!closing.signal.aborted) throw error;
+  }
 }

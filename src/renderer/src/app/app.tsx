@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { request } from './api-client.js';
-import { describeError } from './error-messages.js';
+import { request } from '../api/api-client.js';
 import { Gate } from '../gate/gate.js';
 import { RecoveryKeyNotice } from '../gate/recovery-key-notice.js';
 import { UnlockScreen } from '../gate/unlock-screen.js';
 import { ActiveContext } from '../ui/active-context.js';
-import { inventoryQuery } from './use-inventory.js';
+import { inventoryQuery } from '../api/use-inventory.js';
 import { Workspace } from './workspace.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 const STATUS_KEY = ['vault-status'];
 
@@ -30,9 +30,7 @@ export function App(): ReactNode {
   if (status.error)
     return (
       <Gate>
-        <p className="error" role="alert">
-          {describeError(status.error)}
-        </p>
+        <ErrorMessage error={status.error} />
       </Gate>
     );
   if (!status.data) return null;
@@ -42,7 +40,8 @@ export function App(): ReactNode {
   /** Hosts are loaded before the lock screen goes away, so the list never shows up empty first. */
   const finishUnlock = async (newRecoveryKey: string | null): Promise<void> => {
     await queryClient.query(inventoryQuery);
-    setRecoveryKey(newRecoveryKey);
+    // One that is waiting to be written down stays, also when the app was locked in between.
+    if (newRecoveryKey !== null) setRecoveryKey(newRecoveryKey);
     setWasUnlocked(true);
     await queryClient.invalidateQueries({ queryKey: STATUS_KEY });
   };
@@ -57,7 +56,7 @@ export function App(): ReactNode {
           </ActiveContext>
         </div>
       )}
-      {recoveryKey !== null && (
+      {unlocked && recoveryKey !== null && (
         <Gate>
           <RecoveryKeyNotice
             recoveryKey={recoveryKey}
@@ -67,7 +66,7 @@ export function App(): ReactNode {
           />
         </Gate>
       )}
-      {recoveryKey === null && !unlocked && (
+      {!unlocked && (
         <Gate>
           <UnlockScreen vaultExists={exists} onUnlocked={finishUnlock} />
         </Gate>

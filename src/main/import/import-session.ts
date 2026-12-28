@@ -1,6 +1,6 @@
 import type { ImportPreview, ImportReport, ImportSelection } from '@shared/ipc-contract.js';
 
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { KeyCatalog } from '../inventory/key-catalog.js';
 import type { VaultService } from '../vault/vault-service.js';
 import { applyImport } from './apply-import.js';

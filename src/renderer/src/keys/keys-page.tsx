@@ -2,13 +2,14 @@ import { Copy, KeyRound, Merge, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import type { Inventory, KeySummary } from '@shared/ipc-contract.js';
-import { describeError } from '../app/error-messages.js';
+import { describeError } from '../helpers/error-messages.js';
 import { IconButton } from '../ui/icon-button.js';
 import { describeKeyType } from './key-type.js';
 import { KeyForm } from './key-form.js';
 import { Modal } from '../ui/modal.js';
 import { NamePrompt } from '../ui/name-prompt.js';
-import { useInventoryChange } from '../app/use-inventory.js';
+import { useInventoryChange } from '../api/use-inventory.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 const ICON_SIZE = 18;
 
@@ -53,11 +54,7 @@ function KeyCard({ summary, hostLabels, copies, onRename }: KeyCardProps): React
           </button>
         </div>
       )}
-      {failure && (
-        <p className="error" role="alert">
-          {describeError(failure)}
-        </p>
-      )}
+      <ErrorMessage error={failure} />
       <div className="card-actions">
         <IconButton
           icon={Copy}
@@ -86,6 +83,7 @@ export function KeysPage({ inventory: { keys, hosts } }: { inventory: Inventory 
   const sorted = [...keys].sort((left, right) => left.label.localeCompare(right.label, 'en', { numeric: true }));
   const closePrompt = (): void => {
     setPrompt(null);
+    renaming.reset();
   };
 
   const hostsUsing = (keyId: string): string[] =>

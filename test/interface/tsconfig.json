@@ -1,0 +1,14 @@
+{
+  "extends": "../../src/renderer/tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@shared/*": ["../../src/shared/*"],
+      "@main/*": ["../../src/main/*"],
+      "@support/*": ["../support/*"],
+      "@renderer/*": ["../../src/renderer/src/*"]
+    }
+  },
+  "include": [".", "../../src/renderer/src/**/*.d.ts"],
+  "exclude": []
+}

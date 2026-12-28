@@ -1,5 +1,5 @@
 export type TransferSample = { at: number; transferred: number };
-export type TransferRate = { bytesPerSecond: number; secondsLeft: number };
+type TransferRate = { bytesPerSecond: number; secondsLeft: number };
 
 /** Long enough to be steady, short enough to follow a network that slows down. */
 const WINDOW_MS = 4000;

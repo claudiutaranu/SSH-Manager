@@ -2,23 +2,25 @@ import { useMutation } from '@tanstack/react-query';
 import { Fingerprint, FolderInput, HardDrive, LockKeyhole, Share2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
+import { request } from '../api/api-client.js';
 import { ImportSection } from '../import/import-section.js';
 import { ShareSection } from '../share/share-section.js';
 import { TouchIdSection } from './touch-id-section.js';
+import { isUsable, NewPasswordFields, NO_PASSWORD } from '../ui/new-password-fields.js';
 import { PasswordField } from '../ui/password-field.js';
 import { Modal } from '../ui/modal.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 function PasswordSection({ onNewRecoveryKey }: { onNewRecoveryKey: (recoveryKey: string) => void }): ReactNode {
   const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  const [created, setCreated] = useState(NO_PASSWORD);
   const changing = useMutation({
-    mutationFn: () => request('vault:change-password', { currentPassword, newPassword }),
+    mutationFn: () => request('vault:change-password', { currentPassword, newPassword: created.password }),
     onSuccess: ({ recoveryKey }) => {
       onNewRecoveryKey(recoveryKey);
     },
   });
+  const canChange = currentPassword !== '' && isUsable(created) && !changing.isPending;
 
   return (
     <section>
@@ -26,7 +28,7 @@ function PasswordSection({ onNewRecoveryKey }: { onNewRecoveryKey: (recoveryKey:
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          changing.mutate();
+          if (canChange) changing.mutate();
         }}
       >
         <PasswordField label="Current password">
@@ -41,31 +43,10 @@ function PasswordSection({ onNewRecoveryKey }: { onNewRecoveryKey: (recoveryKey:
             />
           )}
         </PasswordField>
-        <PasswordField
-          label="New password"
-          hint="You also get a new recovery key. Older backups keep the old password."
-        >
-          {(type) => (
-            <input
-              type={type}
-              spellCheck={false}
-              value={newPassword}
-              onChange={(event) => {
-                setNewPassword(event.target.value);
-              }}
-            />
-          )}
-        </PasswordField>
-        {changing.error && (
-          <p className="error" role="alert">
-            {describeError(changing.error)}
-          </p>
-        )}
-        <button
-          className="primary"
-          type="submit"
-          disabled={currentPassword === '' || newPassword === '' || changing.isPending}
-        >
+        <NewPasswordFields label="New password" value={created} onChange={setCreated} />
+        <p>You also get a new recovery key. Older backups keep the old password.</p>
+        <ErrorMessage error={changing.error} />
+        <button className="primary" type="submit" disabled={!canChange}>
           Change password
         </button>
       </form>

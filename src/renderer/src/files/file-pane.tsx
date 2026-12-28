@@ -1,12 +1,13 @@
 import { Eye, EyeOff, RefreshCw, Search, type LucideIcon } from 'lucide-react';
-import { useState, type DragEvent, type ReactNode } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 
 import type { FileEntry } from '@shared/ipc-contract.js';
-import { describeError } from '../app/error-messages.js';
+import { useDropTarget } from '../helpers/use-drop-target.js';
 import { IconButton } from '../ui/icon-button.js';
 import { FileTable } from './file-table.js';
 import { toBreadcrumbs } from './file-paths.js';
 import type { Pane } from './use-pane.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 const DRAG_TYPE = 'application/x-ssh-manager-files';
 const ICON_SIZE = 16;
@@ -30,7 +31,6 @@ type FilePaneProps = {
 export function FilePane(props: FilePaneProps): ReactNode {
   const { side, title, icon: Icon, pane, tools, renderActions, onOpenFile, onReceive, onDropFiles } = props;
   const { path, filter } = pane;
-  const [isDropTarget, setIsDropTarget] = useState(false);
 
   // The browser reveals only the types while dragging, so the side is part of the type.
   const accepts = ({ dataTransfer: { types } }: DragEvent): boolean => {
@@ -38,28 +38,17 @@ export function FilePane(props: FilePaneProps): ReactNode {
     return (isFromOtherPane && onReceive !== undefined) || (types.includes('Files') && onDropFiles !== undefined);
   };
 
+  const { isDropTarget, dropHandlers } = useDropTarget({
+    accepts,
+    onDrop: ({ dataTransfer }) => {
+      const files = [...dataTransfer.files];
+      if (files.length > 0) onDropFiles?.(files);
+      else onReceive?.();
+    },
+  });
+
   return (
-    <section
-      className={isDropTarget ? 'file-pane drop-target' : 'file-pane'}
-      aria-label={title}
-      onDragOver={(event) => {
-        if (!accepts(event)) return;
-        event.preventDefault();
-        setIsDropTarget(true);
-      }}
-      onDragLeave={(event) => {
-        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        setIsDropTarget(false);
-      }}
-      onDrop={(event) => {
-        setIsDropTarget(false);
-        if (!accepts(event)) return;
-        event.preventDefault();
-        const files = [...event.dataTransfer.files];
-        if (files.length > 0) onDropFiles?.(files);
-        else onReceive?.();
-      }}
-    >
+    <section className={isDropTarget ? 'file-pane drop-target' : 'file-pane'} aria-label={title} {...dropHandlers}>
       <header>
         <Icon size={ICON_SIZE} aria-hidden />
         <h3>{title}</h3>
@@ -100,13 +89,12 @@ export function FilePane(props: FilePaneProps): ReactNode {
         />
         <IconButton icon={RefreshCw} label="Refresh" onClick={() => void pane.refresh()} />
       </div>
-      {pane.error && (
-        <p className="error" role="alert">
-          {describeError(pane.error)}
-        </p>
-      )}
+      <ErrorMessage error={pane.error} />
+      {path === null && pane.isLoading && <p className="empty">Opening…</p>}
       {path !== null && (
         <FileTable
+          // Another folder starts at its top.
+          key={path}
           pane={pane}
           path={path}
           onDragStart={(event) => {

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 import type { GroupSummary } from '@shared/ipc-contract.js';
-import { describeError } from '../app/error-messages.js';
+import { describeError } from '../helpers/error-messages.js';
 import { NamePrompt } from '../ui/name-prompt.js';
-import { useInventoryChange } from '../app/use-inventory.js';
+import { useInventoryChange } from '../api/use-inventory.js';
 
 type GroupPromptProps = { group: GroupSummary | null; onSaved?: (groupId: string) => void; onClose: () => void };
 

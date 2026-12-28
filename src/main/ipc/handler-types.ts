@@ -1,9 +1,11 @@
 import type { Channel, RequestMap, ResponseMap } from '@shared/ipc-contract.js';
 
+import type { Databases } from '../database/databases.js';
 import type { ImportSession } from '../import/import-session.js';
 import type { KeyCatalog } from '../inventory/key-catalog.js';
 import type { Connector } from '../sessions/connector.js';
-import type { FileTransfers } from '../sessions/file-transfers.js';
+import type { FilesBeingWritten } from '../remote-files/files-being-written.js';
+import type { FileTransfers } from '../remote-files/file-transfers.js';
 import type { SessionManager } from '../sessions/session-manager.js';
 import type { ShareFiles } from '../share/share-files.js';
 import type { QuickUnlock } from '../vault/quick-unlock.js';
@@ -24,10 +26,12 @@ export type HandlerDependencies = {
   sessions: SessionManager;
   connector: Connector;
   transfers: FileTransfers;
+  files: FilesBeingWritten;
   prompts: Prompts;
   catalog: KeyCatalog;
   imports: ImportSession;
   shares: ShareFiles;
+  databases: Databases;
   quickUnlock: QuickUnlock;
   lock: () => Promise<void>;
   revealVaultFile: () => void;

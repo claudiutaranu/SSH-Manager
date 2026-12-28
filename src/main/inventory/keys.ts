@@ -2,7 +2,7 @@ import ssh2 from 'ssh2';
 
 import type { KeyInput } from '@shared/host-input.js';
 import { SshError } from '../ssh/ssh-errors.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { VaultChange } from './hosts.js';
 
 /** Checks the key now, so a bad paste is reported here and not at the first connection. */

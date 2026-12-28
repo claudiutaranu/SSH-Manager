@@ -3,7 +3,7 @@ import type { ConnectConfig } from 'ssh2';
 import type { VaultData, VaultHost } from '../vault/vault-schema.js';
 import { SshError } from './ssh-errors.js';
 
-export type SshCredentials = Pick<ConnectConfig, 'agent' | 'password' | 'privateKey' | 'passphrase'>;
+type SshCredentials = Pick<ConnectConfig, 'agent' | 'password' | 'privateKey' | 'passphrase'>;
 
 function agentCredentials(agentSocket: string | undefined): SshCredentials {
   if (!agentSocket) throw new SshError('MISSING_CREDENTIALS', 'No SSH agent is available');

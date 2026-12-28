@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import owl from '../assets/owl.webp';
-import { shortcutLabel } from './platform.js';
+import { shortcutLabel } from '../helpers/platform.js';
 
 type WelcomeProps = { hasHosts: boolean; onAdd: () => void; onImport: () => void };
 

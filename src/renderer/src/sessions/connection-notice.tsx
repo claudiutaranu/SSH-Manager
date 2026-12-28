@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { request, RequestError } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
-import { useIsOnline } from '../app/use-is-online.js';
+import { request, RequestError } from '../api/api-client.js';
+import { describeError } from '../helpers/error-messages.js';
+import { useIsOnline } from '../helpers/use-is-online.js';
 import { useSessionStore, type Session } from './session-store.js';
 
 const RETRY_DELAYS_MS = [1000, 3000, 10_000, 30_000, 60_000] as const;

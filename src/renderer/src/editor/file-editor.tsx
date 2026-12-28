@@ -4,12 +4,14 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import { languageOf } from '@shared/file-language.js';
 import type { RemoteTextFile } from '@shared/ipc-contract.js';
-import { request, RequestError } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
-import { isMac } from '../app/platform.js';
-import { TERMINAL_FONT } from '../sessions/terminal-view.js';
+import { hasMixedLineEndings } from '@shared/line-endings.js';
+import { request, RequestError } from '../api/api-client.js';
+import { describeError } from '../helpers/error-messages.js';
+import { hasCommandKey, isMac } from '../helpers/platform.js';
 import { useEditorStore } from './editor-store.js';
 import { monaco, THEME } from './monaco.js';
+import { FailedToLoad } from '../ui/failed-to-load.js';
+import { CODE_FONT } from '../helpers/fonts.js';
 
 type FileEditorProps = {
   tabId: string;
@@ -25,8 +27,8 @@ type SavedState = { version: string; modelVersion: number };
 const ICON_SIZE = 15;
 const FONT_SIZE = 13;
 
-function isSaveShortcut({ metaKey, ctrlKey, shiftKey, key }: React.KeyboardEvent): boolean {
-  return (isMac ? metaKey : ctrlKey) && !shiftKey && key.toLowerCase() === 's';
+function isSaveShortcut(event: React.KeyboardEvent): boolean {
+  return hasCommandKey(event) && !event.shiftKey && event.key.toLowerCase() === 's';
 }
 
 function LoadedEditor({
@@ -41,6 +43,8 @@ function LoadedEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const savedRef = useRef<SavedState>({ version: file.version, modelVersion: 0 });
+  /** The server may hold half of an earlier save. That is no change by someone else. */
+  const wasInterruptedRef = useRef(false);
   const markChanged = useEditorStore((state) => state.markChanged);
   const hasChanges = useEditorStore(
     ({ files }) => files.find((open) => open.tabId === tabId && open.path === path)?.hasChanges ?? false,
@@ -54,7 +58,7 @@ function LoadedEditor({
     const editor = monaco.editor.create(container, {
       model,
       theme: THEME,
-      fontFamily: TERMINAL_FONT,
+      fontFamily: CODE_FONT,
       fontSize: FONT_SIZE,
       automaticLayout: true,
       fixedOverflowWidgets: true,
@@ -62,6 +66,8 @@ function LoadedEditor({
       scrollBeyondLastLine: false,
       // Its "Paste" needs a clipboard permission that this app gives to no page.
       contextmenu: false,
+      // Otherwise it offers to remove rare characters that end a line, and the file would change.
+      unusualLineTerminators: 'off',
     });
     editorRef.current = editor;
     savedRef.current = { version: file.version, modelVersion: model.getAlternativeVersionId() };
@@ -95,8 +101,12 @@ function LoadedEditor({
       });
       return { version, modelVersion };
     },
+    onError: (error) => {
+      if (error instanceof RequestError && error.code === 'SAVE_INTERRUPTED') wasInterruptedRef.current = true;
+    },
     onSuccess: (saved) => {
       if (!saved) return;
+      wasInterruptedRef.current = false;
       savedRef.current = saved;
       // The user may have gone on typing while the file was on its way.
       const current = editorRef.current?.getModel()?.getAlternativeVersionId();
@@ -104,7 +114,7 @@ function LoadedEditor({
     },
   });
   const save = (): void => {
-    if (hasChanges && !saving.isPending) saving.mutate({ isForced: false });
+    if (hasChanges && !saving.isPending) saving.mutate({ isForced: wasInterruptedRef.current });
   };
   const error = reloadError ?? saving.error;
   const isConflict = saving.error instanceof RequestError && saving.error.code === 'FILE_CHANGED';
@@ -118,6 +128,11 @@ function LoadedEditor({
         save();
       }}
     >
+      {hasMixedLineEndings(file.content) && (
+        <div className="editor-notice" role="note">
+          <p>The lines of this file end in different ways. Saving makes them all the same.</p>
+        </div>
+      )}
       {error && (
         <div className="editor-notice" role="alert">
           <p className="error">{describeError(error)}</p>
@@ -175,20 +190,10 @@ export function FileEditor(props: FileEditorProps): ReactNode {
       />
     );
   }
+  if (opened.error) return <FailedToLoad error={opened.error} onRetry={() => void opened.refetch()} />;
   return (
     <div className="editor-empty">
-      {opened.error ? (
-        <>
-          <p className="error" role="alert">
-            {describeError(opened.error)}
-          </p>
-          <button type="button" onClick={() => void opened.refetch()}>
-            Try again
-          </button>
-        </>
-      ) : (
-        <p>Opening…</p>
-      )}
+      <p>Opening…</p>
     </div>
   );
 }

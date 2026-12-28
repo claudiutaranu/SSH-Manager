@@ -12,7 +12,7 @@ import {
 type PasswordSlot = VaultFile['passwordSlot'];
 type RecoverySlot = VaultFile['recoverySlot'];
 
-export type SlotOwner = { vaultId: string; dataKey: Uint8Array };
+type SlotOwner = { vaultId: string; dataKey: Uint8Array };
 
 /**
  * The data is encrypted once with a random data key. Each slot holds that data key, encrypted

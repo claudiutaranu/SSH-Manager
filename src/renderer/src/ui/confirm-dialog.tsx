@@ -16,7 +16,7 @@ export function ConfirmDialog({ title, text, action, onConfirm, onClose }: Confi
     <Modal title={title} onClose={onClose}>
       <p>{text}</p>
       <div className="actions">
-        <button type="button" autoFocus onClick={onClose}>
+        <button type="button" data-autofocus onClick={onClose}>
           Cancel
         </button>
         <button type="button" className="danger" onClick={onConfirm}>

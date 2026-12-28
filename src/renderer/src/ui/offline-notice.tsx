@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { useIsOnline } from '../app/use-is-online.js';
+import { useIsOnline } from '../helpers/use-is-online.js';
 
 /** The waves light up one after another, as if looking for a signal. */
 function SearchingSignal(): ReactNode {

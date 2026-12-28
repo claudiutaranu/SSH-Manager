@@ -20,7 +20,7 @@ const START_RETRY_MS = 50;
 
 export const hasSshd = existsSync(SSHD_PATH);
 
-export const TEST_PASSPHRASE = 'test-passphrase';
+const TEST_PASSPHRASE = 'test-passphrase';
 
 function generateKey(path: string, passphrase = ''): void {
   execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', passphrase, '-f', path]);
@@ -66,7 +66,7 @@ export type SshSandbox = {
 };
 
 /** A real OpenSSH server for the current user, reachable only from this machine. */
-export async function startSshd(): Promise<SshSandbox> {
+export async function startSshd(extraSettings: readonly string[] = []): Promise<SshSandbox> {
   const directory = await mkdtemp(join(tmpdir(), 'sshd-'));
   const path = (name: string): string => join(directory, name);
   generateKey(path('host_key'));
@@ -85,6 +85,7 @@ export async function startSshd(): Promise<SshSandbox> {
     'PasswordAuthentication no',
     'PermitRootLogin prohibit-password',
     'Subsystem sftp internal-sftp',
+    ...extraSettings,
   ];
   await writeFile(path('sshd_config'), settings.join('\n'));
   const server = spawn(SSHD_PATH, ['-D', '-f', path('sshd_config')], { stdio: 'ignore' });

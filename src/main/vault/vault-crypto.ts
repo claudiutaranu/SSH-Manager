@@ -4,7 +4,7 @@ import type { KdfSettings, SealedBox } from './vault-schema.js';
 
 export type KdfCost = Pick<KdfSettings, 'operations' | 'memoryBytes'>;
 
-export type SealContext = { key: Uint8Array; associatedData: string };
+type SealContext = { key: Uint8Array; associatedData: string };
 
 /** libsodium's MODERATE preset: slow enough to hurt guessing, fast enough for daily unlocks. */
 export const DEFAULT_KDF_COST: KdfCost = { operations: 3, memoryBytes: 256 * 1024 * 1024 };

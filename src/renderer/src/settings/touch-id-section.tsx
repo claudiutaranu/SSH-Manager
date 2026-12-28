@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
-import { TOUCH_ID_QUERY } from '../app/touch-id-query.js';
+import { request } from '../api/api-client.js';
+import { TOUCH_ID_QUERY } from '../api/touch-id-query.js';
 import { SelectRow } from '../ui/select-row.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 export function TouchIdSection(): ReactNode {
   const queryClient = useQueryClient();
@@ -28,11 +28,7 @@ export function TouchIdSection(): ReactNode {
           onChange={changing.mutate}
         />
       )}
-      {error && (
-        <p className="error" role="alert">
-          {describeError(error)}
-        </p>
-      )}
+      <ErrorMessage error={error} />
     </section>
   );
 }

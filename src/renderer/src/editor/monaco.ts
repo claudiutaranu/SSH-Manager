@@ -26,7 +26,12 @@ monaco.languages.setLanguageConfiguration('nginx', NGINX_CONFIGURATION);
 monaco.editor.defineTheme(THEME, {
   base: 'vs-dark',
   inherit: true,
-  rules: [],
+  rules: [
+    // The built-in SQL colors are pure red and magenta, hard to read on this background.
+    { token: 'string.sql', foreground: 'CE9178' },
+    { token: 'predefined.sql', foreground: 'DCDCAA' },
+    { token: 'operator.sql', foreground: 'D4D4D4' },
+  ],
   colors: {
     'editor.background': '#1B1A1A',
     'editor.foreground': '#E9ECEA',

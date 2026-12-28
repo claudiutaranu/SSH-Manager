@@ -33,6 +33,7 @@
 }
 .tab {
   display: flex;
+  flex: none;
   align-items: center;
   padding-right: 8px;
   border-radius: 10px 10px 0 0;
@@ -47,6 +48,12 @@
 }
 .tab > button:first-child:focus-visible {
   outline-offset: -4px;
+}
+.tab > button:first-child > span {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tab.active {
   background: var(--deep);
@@ -78,6 +85,14 @@
 .views button[aria-pressed='true'] {
   background: var(--raised);
   color: var(--text);
+}
+
+/* In a small window the icons are enough, and the connection tabs keep their room. */
+@media (width < 1080px) {
+  .panel > header .views button {
+    gap: 0;
+    font-size: 0;
+  }
 }
 
 .empty-panel {

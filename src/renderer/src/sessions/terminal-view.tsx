@@ -3,13 +3,13 @@ import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import { request } from '../app/api-client.js';
+import { request } from '../api/api-client.js';
 import { registerTerminal } from './open-terminals.js';
-import { describeError } from '../app/error-messages.js';
+import { describeError } from '../helpers/error-messages.js';
+import { CODE_FONT } from '../helpers/fonts.js';
 
 const SCROLLBACK_LINES = 10_000;
 /** xterm measures the font once, so main.tsx loads it before anything is drawn. */
-export const TERMINAL_FONT = '"JetBrains Mono Variable", Menlo, Consolas, monospace';
 const LOST_NOTICE = '\r\n\x1b[2mConnection lost.\x1b[0m\r\n';
 const RECONNECTED_NOTICE = '\x1b[2mReconnected. This is a new shell.\x1b[0m\r\n';
 const PRESS_ENTER_NOTICE = '\x1b[33mPress Enter to start typing in it.\x1b[0m\r\n';
@@ -43,7 +43,7 @@ const TERMINAL_THEME = {
 function createTerminal(): { terminal: Terminal; fit: FitAddon } {
   const terminal = new Terminal({
     cursorBlink: true,
-    fontFamily: TERMINAL_FONT,
+    fontFamily: CODE_FONT,
     fontSize: 13,
     lineHeight: 1.2,
     scrollback: SCROLLBACK_LINES,

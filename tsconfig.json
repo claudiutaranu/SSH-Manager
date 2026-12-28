@@ -14,8 +14,19 @@
     "types": ["node"],
     "paths": {
       "@shared/*": ["./src/shared/*"],
-      "@main/*": ["./src/main/*"]
+      "@main/*": ["./src/main/*"],
+      "@renderer/*": ["./src/renderer/src/*"],
+      "@support/*": ["./test/support/*"]
     }
   },
-  "include": ["src/main", "src/preload", "src/shared", "test", "electron.vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "src/main",
+    "src/preload",
+    "src/shared",
+    "test",
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "vitest.e2e.config.ts"
+  ],
+  "exclude": ["test/interface"]
 }

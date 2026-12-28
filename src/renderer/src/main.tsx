@@ -5,7 +5,7 @@ import '@fontsource-variable/inter/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 
 import { App } from './app/app.js';
-import { isMac } from './app/platform.js';
+import { isMac } from './helpers/platform.js';
 import './styles/base.css';
 import './styles/screens.css';
 import './styles/workspace.css';
@@ -13,6 +13,8 @@ import './styles/sidebar.css';
 import './styles/files.css';
 import './styles/import.css';
 import './styles/editor.css';
+import './styles/database.css';
+import './styles/relations.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element');

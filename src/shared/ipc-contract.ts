@@ -1,3 +1,4 @@
+import type { DatabaseRequests, DatabaseResponses } from '@shared/database-contract.js';
 import type { HostIcon } from '@shared/host-icons.js';
 import type { HostInput, KeyInput } from '@shared/host-input.js';
 
@@ -52,6 +53,19 @@ export const CHANNELS = [
   'files:create-directory',
   'files:rename',
   'files:delete',
+  'database:logins',
+  'database:save-login',
+  'database:forget-login',
+  'database:overview',
+  'database:tables',
+  'database:rows',
+  'database:structure',
+  'database:schema',
+  'database:query',
+  'database:export-table',
+  'database:export-query',
+  'database:documents',
+  'database:export-documents',
 ] as const;
 
 export type Channel = (typeof CHANNELS)[number];
@@ -79,7 +93,7 @@ export type GroupSummary = { id: string; label: string };
 export type Inventory = { hosts: HostSummary[]; keys: KeySummary[]; groups: GroupSummary[] };
 
 /** Hosts and keys that are identical to another one are found by their contents, not their name. */
-export type ImportStatus = 'new' | 'duplicate' | 'present' | 'unusable';
+type ImportStatus = 'new' | 'duplicate' | 'present' | 'unusable';
 
 export type ImportHost = {
   id: string;
@@ -144,7 +158,7 @@ type SessionRef = { sessionId: string };
 type RemotePath = SessionRef & { path: string };
 type TerminalDimensions = SessionRef & { columns: number; rows: number };
 
-export type RequestMap = {
+export type RequestMap = DatabaseRequests & {
   'vault:status': null;
   'vault:create': { password: string };
   'vault:unlock': { password: string };
@@ -199,7 +213,10 @@ export type RequestMap = {
   'files:delete': RemotePath & { type: FileEntry['type'] };
 };
 
-type ResponsesWithValue = {
+/** Links and other special files inside a copied folder are not copied, and the user has to know. */
+export type CopyReport = { leftOut: number };
+
+type ResponsesWithValue = DatabaseResponses & {
   'vault:status': { exists: boolean; unlocked: boolean };
   'vault:create': { recoveryKey: string };
   'vault:recover': { recoveryKey: string };
@@ -220,6 +237,9 @@ type ResponsesWithValue = {
   'session:connect': ConnectResult;
   'files:list': DirectoryListing;
   'files:list-local': DirectoryListing;
+  'files:send': CopyReport;
+  'files:receive': CopyReport;
+  'files:upload': CopyReport;
   'files:read-text': RemoteTextFile;
   'files:save-text': { version: string };
 };
@@ -252,5 +272,5 @@ export type EventName = keyof EventMap;
 export type DesktopApi = {
   request: <C extends Channel>(channel: C, payload: RequestMap[C]) => Promise<Result<ResponseMap[C]>>;
   subscribe: <E extends EventName>(event: E, listener: (payload: EventMap[E]) => void) => () => void;
-  uploadDropped: (target: { sessionId: string; directory: string }, files: File[]) => Promise<Result<null>>;
+  uploadDropped: (target: { sessionId: string; directory: string }, files: File[]) => Promise<Result<CopyReport>>;
 };

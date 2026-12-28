@@ -3,7 +3,7 @@ import { trustHost, type HostAddress } from '../ssh/host-trust.js';
 import { UntrustedHostKeyError } from '../ssh/ssh-errors.js';
 import type { VaultHost } from '../vault/vault-schema.js';
 import type { VaultService } from '../vault/vault-service.js';
-import { AppError } from '../app/app-error.js';
+import { AppError } from '../app-error.js';
 import type { SessionManager } from './session-manager.js';
 
 type Dependencies = {

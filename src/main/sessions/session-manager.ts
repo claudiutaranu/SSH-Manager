@@ -3,18 +3,23 @@ import { randomUUID } from 'node:crypto';
 import type { ClientChannel } from 'ssh2';
 
 import type { SftpSession } from '../ssh/sftp-session.js';
-import { SshConnection, type ConnectOptions, type TerminalSize } from '../ssh/ssh-connection.js';
-import { AppError } from '../app/app-error.js';
+import { SshConnection, type ConnectOptions, type TerminalSize, type TunnelTarget } from '../ssh/ssh-connection.js';
+import { AppError } from '../app-error.js';
 
-export type SessionEvents = {
+type SessionEvents = {
   onData: (sessionId: string, data: Uint8Array) => void;
   /** Lost means that neither the user nor the shell ended it, so connecting again makes sense. */
   onClosed: (sessionId: string, wasLost: boolean) => void;
 };
 
 type Session = {
+  hostId: string;
+  /** As it was when connecting. The saved host may have been edited since. */
+  name: string;
   connection: SshConnection;
   shell: ClientChannel | null;
+  /** The latest one the page asked for, also while the terminal is still opening. */
+  size: TerminalSize | null;
   sftp: Promise<SftpSession> | null;
   unacknowledgedBytes: number;
   hasEnded: boolean;
@@ -35,7 +40,16 @@ export class SessionManager {
   async connect(options: ConnectOptions): Promise<string> {
     const connection = await SshConnection.open(options);
     const sessionId = randomUUID();
-    const session: Session = { connection, shell: null, sftp: null, unacknowledgedBytes: 0, hasEnded: false };
+    const session: Session = {
+      hostId: options.host.id,
+      name: `“${options.host.label}” (${options.host.username}@${options.host.hostname})`,
+      connection,
+      shell: null,
+      size: null,
+      sftp: null,
+      unacknowledgedBytes: 0,
+      hasEnded: false,
+    };
     this.sessions.set(sessionId, session);
     connection.onClose(() => {
       this.sessions.delete(sessionId);
@@ -46,8 +60,10 @@ export class SessionManager {
 
   async openTerminal(sessionId: string, size: TerminalSize): Promise<void> {
     const session = this.require(sessionId);
+    session.size = size;
     const shell = await session.connection.openShell(size);
     session.shell = shell;
+    if (session.size !== size) this.resize(sessionId, session.size);
     const forward = (data: Buffer): void => {
       session.unacknowledgedBytes += data.length;
       if (session.unacknowledgedBytes > PAUSE_ABOVE_BYTES) shell.pause();
@@ -80,8 +96,11 @@ export class SessionManager {
     shell.write(data);
   }
 
-  resize(sessionId: string, { columns, rows }: TerminalSize): void {
-    this.sessions.get(sessionId)?.shell?.setWindow(rows, columns, 0, 0);
+  resize(sessionId: string, size: TerminalSize): void {
+    const session = this.sessions.get(sessionId);
+    if (!session) return;
+    session.size = size;
+    session.shell?.setWindow(size.rows, size.columns, 0, 0);
   }
 
   /** Opened on first use, then shared by every file operation of the session. */
@@ -103,6 +122,19 @@ export class SessionManager {
   /** A channel of its own, for work that can be stopped without breaking anything else. */
   openFiles(sessionId: string): Promise<SftpSession> {
     return this.require(sessionId).connection.openSftp();
+  }
+
+  openTunnel(sessionId: string, target: TunnelTarget): Promise<ClientChannel> {
+    return this.require(sessionId).connection.openTunnel(target);
+  }
+
+  hostIdOf(sessionId: string): string {
+    return this.require(sessionId).hostId;
+  }
+
+  /** For questions about this very server, when several are open. */
+  nameOf(sessionId: string): string {
+    return this.require(sessionId).name;
   }
 
   close(sessionId: string): void {

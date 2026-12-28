@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { chmod, copyFile, mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import { VaultError } from './vault-errors.js';
 import { vaultFileSchema, type VaultFile } from './vault-schema.js';
@@ -75,24 +75,26 @@ export class VaultStore {
     }
   }
 
-  async restoreBackup(name: string): Promise<void> {
-    if (!BACKUP_PATTERN.test(name) || basename(name) !== name) {
-      throw new VaultError('NOT_FOUND', 'Unknown backup name');
-    }
-    await this.write(await this.parse(join(this.options.backupDirectory, name)));
-  }
-
   private async backUpCurrent(): Promise<void> {
     const { filePath, backupDirectory, maxBackups } = this.options;
     if (!(await this.exists())) return;
 
     const revision = await this.readRevision();
     await mkdir(backupDirectory, { recursive: true, mode: OWNER_ONLY_DIRECTORY });
-    const timestamp = String(Date.now()).padStart(TIMESTAMP_DIGITS, '0');
-    await copyFile(filePath, join(backupDirectory, `vault-${timestamp}-r${revision}.vault.json`));
+    const timestamp = String(await this.nextTimestamp()).padStart(TIMESTAMP_DIGITS, '0');
+    const backupPath = join(backupDirectory, `vault-${timestamp}-r${revision}.vault.json`);
+    await copyFile(filePath, backupPath);
+    // A copy takes over the permissions of the original, which someone may have loosened.
+    await chmod(backupPath, OWNER_ONLY_FILE);
 
     const expired = (await this.listBackups()).slice(maxBackups);
     await Promise.all(expired.map((name) => rm(join(backupDirectory, name), { force: true })));
+  }
+
+  /** Always the newest, also after the clock of the computer was ahead for a while. */
+  private async nextTimestamp(): Promise<number> {
+    const [newest = ''] = await this.listBackups();
+    return Math.max(Date.now(), Number(newest.split('-')[1] ?? 0) + 1);
   }
 
   /** Revision 0 marks a backup of a damaged file, kept in case it can still be salvaged. */

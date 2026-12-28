@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useController, type Control } from 'react-hook-form';
 
 import type { HostInput } from '@shared/host-input.js';
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
+import { request } from '../api/api-client.js';
+import { describeError } from '../helpers/error-messages.js';
+import { useWhenLocked } from '../helpers/use-when-locked.js';
 import { PasswordField } from '../ui/password-field.js';
 
 type HostPasswordFieldProps = {
@@ -19,14 +20,9 @@ export function HostPasswordField({ control, savedHostId }: HostPasswordFieldPro
   const revealing = useMutation({ mutationFn: (id: string) => request('inventory:reveal-password', { id }) });
   const failure = revealing.error ? describeError(revealing.error) : undefined;
 
-  // A password must not wait in the form behind the lock screen.
-  useEffect(
-    () =>
-      window.desktop.subscribe('vault:locked', () => {
-        onChange('');
-      }),
-    [onChange],
-  );
+  useWhenLocked(() => {
+    onChange('');
+  });
 
   /** The saved password is fetched only now, and only if nothing new was typed. */
   const showSaved = async (id: string): Promise<boolean> => {

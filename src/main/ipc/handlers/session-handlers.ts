@@ -3,12 +3,21 @@ import { completed, type HandlerDependencies, type HandlersFor } from '../handle
 export function createSessionHandlers({
   sessions,
   connector,
+  transfers,
+  databases,
   copyText,
 }: HandlerDependencies): HandlersFor<'session' | 'terminal'> {
   return {
-    'session:connect': ({ hostId }) => connector.connect(hostId),
+    'session:connect': async ({ hostId }) => {
+      const result = await connector.connect(hostId);
+      // Nobody has to wait for it. If it fails, the server stops on its own a little later.
+      if (result.status === 'connected') databases.stopUnfinished(result.sessionId).catch(() => undefined);
+      return result;
+    },
     'session:trust': ({ hostId, fingerprint }) => completed(connector.trust(hostId, fingerprint)),
-    'session:close': ({ sessionId }) => {
+    'session:close': async ({ sessionId }) => {
+      // Both need the connection to clean up after themselves.
+      await Promise.all([transfers.finish(sessionId), databases.close(sessionId)]);
       sessions.close(sessionId);
       return null;
     },

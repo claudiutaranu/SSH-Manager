@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { databaseEngineSchema } from '@shared/database.js';
 import { DEFAULT_HOST_ICON, HOST_ICONS } from '@shared/host-icons.js';
 
 export const VAULT_FORMAT = 'ssh-manager-vault';
@@ -63,6 +64,18 @@ const sshKeySchema = z.strictObject({
   passphrase: z.string().nullable(),
 });
 
+/** For a database that this host can reach. Saved here, so its password is as safe as the others. */
+const storedDatabaseLoginSchema = z.strictObject({
+  id: z.uuid(),
+  // Logins saved while only MySQL was known have neither of these two.
+  engine: databaseEngineSchema.default('mysql'),
+  database: z.string().default(''),
+  hostname: z.string().min(1),
+  port: portSchema,
+  username: z.string(),
+  password: z.string(),
+});
+
 export const hostSchema = z.strictObject({
   id: z.uuid(),
   label: labelSchema,
@@ -73,7 +86,17 @@ export const hostSchema = z.strictObject({
   username: sshArgumentSchema,
   folderId: z.uuid().nullable(),
   authentication: authenticationSchema,
+  // Vaults saved before databases existed have no value here.
+  databases: z.array(storedDatabaseLoginSchema).default([]),
 });
+
+/** A host could have only one database at first. It takes the id of its host, so it is always the same. */
+function listOnlyDatabase(host: unknown): unknown {
+  if (typeof host !== 'object' || host === null || !('database' in host)) return host;
+  const { database, ...others } = host;
+  const id = 'id' in others ? others.id : null;
+  return { ...others, databases: typeof database === 'object' && database !== null ? [{ id, ...database }] : [] };
+}
 
 /** Server identity accepted by the user. Kept in the vault so nobody can swap it on disk. */
 const knownHostSchema = z.strictObject({
@@ -86,7 +109,7 @@ export const vaultDataSchema = z
   .strictObject({
     folders: z.array(folderSchema),
     keys: z.array(sshKeySchema),
-    hosts: z.array(hostSchema),
+    hosts: z.array(z.preprocess(listOnlyDatabase, hostSchema)),
     knownHosts: z.array(knownHostSchema),
   })
   .superRefine((data, context) => {
@@ -111,6 +134,7 @@ export type SealedBox = z.infer<typeof sealedBoxSchema>;
 export type KdfSettings = z.infer<typeof kdfSchema>;
 export type VaultFile = z.infer<typeof vaultFileSchema>;
 export type VaultData = z.infer<typeof vaultDataSchema>;
+export type DatabaseLogin = z.infer<typeof storedDatabaseLoginSchema>;
 export type VaultHost = VaultData['hosts'][number];
 export type KnownHost = VaultData['knownHosts'][number];
 

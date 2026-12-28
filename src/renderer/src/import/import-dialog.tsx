@@ -5,13 +5,13 @@ import { useState, type ReactNode } from 'react';
 import { createChoices, resolveChoices, toSelection } from '@shared/import-selection.js';
 import type { ImportPreview, ImportReport } from '@shared/ipc-contract.js';
 
-import { request } from '../app/api-client.js';
-import { describeError } from '../app/error-messages.js';
-import { INVENTORY_KEY } from '../app/use-inventory.js';
+import { request } from '../api/api-client.js';
+import { INVENTORY_KEY } from '../api/use-inventory.js';
 import { Modal } from '../ui/modal.js';
 import { ImportGroupsTab } from './import-groups-tab.js';
 import { ImportHostsTab } from './import-hosts-tab.js';
 import { ImportKeysTab } from './import-keys-tab.js';
+import { ErrorMessage } from '../ui/error-message.js';
 
 type Tab = 'hosts' | 'keys' | 'groups';
 type ImportDialogProps = { preview: ImportPreview; onImported: (report: ImportReport) => void; onClose: () => void };
@@ -114,9 +114,7 @@ export function ImportDialog({ preview, onImported, onClose }: ImportDialogProps
       </div>
       <footer>
         {applying.error ? (
-          <p className="error" role="alert">
-            {describeError(applying.error)}
-          </p>
+          <ErrorMessage error={applying.error} />
         ) : (
           <p>{`${countItems(chosen.hosts.length, 'host')}, ${countItems(chosen.keyIds.size, 'key')} and ${countItems(chosen.groups.length, 'group')} selected`}</p>
         )}
