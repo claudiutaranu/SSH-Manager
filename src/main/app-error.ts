@@ -31,6 +31,10 @@ export type AppErrorCode =
   | 'DATABASE_TOO_SLOW'
   | 'DATABASE_CLOSED'
   | 'DATABASE_FAILED'
+  | 'DATABASE_ROW_CHANGED'
+  | 'DATABASE_CHANGE_REFUSED'
+  | 'DATABASE_CHANGE_UNKNOWN'
+  | 'DATABASE_CHANGE_EXPIRED'
   | 'TUNNEL_FAILED';
 
 export class AppError extends Error {

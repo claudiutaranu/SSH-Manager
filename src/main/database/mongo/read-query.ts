@@ -16,7 +16,7 @@ function isDocument(value: unknown): value is Document {
 }
 
 /** The parser names only a position. What stands there says more. */
-function explain(error: unknown, text: string): string {
+export function explain(error: unknown, text: string): string {
   if (error instanceof SyntaxError && 'pos' in error && typeof error.pos === 'number') {
     const place = text.slice(error.pos, error.pos + SHOWN_LENGTH).trim();
     return place === '' ? 'Something is missing at the end' : `Something is wrong near: ${place}`;

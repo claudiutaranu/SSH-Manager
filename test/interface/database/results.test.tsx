@@ -26,6 +26,7 @@ vi.mock('@renderer/database/query-editor.js', () => ({
 const SOURCE = { tabId: 't1', sessionId: 's1', loginId: 'l1' };
 const TABLE = {
   source: SOURCE,
+  canChange: false,
   name: { database: 'shop', table: 'orders' },
   view: 'data',
   onChangeView: vi.fn(),
@@ -43,8 +44,10 @@ const RESULT: DatabaseResult = {
   ],
   isCut: true,
   milliseconds: 3,
+  shortenedCells: [],
 };
 const DOCUMENTS: DocumentPage = {
+  ids: [],
   documents: ['{\n  total: 5\n}'],
   grid: { columns: [{ name: 'total', isNumber: true }], rows: [['5']] },
   isCut: false,
@@ -126,6 +129,7 @@ describe('QueryView', () => {
       <QueryView
         source={{ sessionId: 's1', loginId: 'l1' }}
         engine="mysql"
+        canChange={false}
         database="shop"
         initialSql="SELECT 1"
         isActive
@@ -151,6 +155,7 @@ describe('QueryView', () => {
       <QueryView
         source={{ sessionId: 's1', loginId: 'l1' }}
         engine="mysql"
+        canChange={false}
         database="shop"
         initialSql="SELECT 1"
         isActive

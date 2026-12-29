@@ -17,6 +17,7 @@ const LARGE = '9007199254740993';
 /** An administrator, so only the app stands between a query and the data. */
 const LOGIN: DatabaseLoginInput = {
   id: null,
+  allowsChanges: false,
   engine: 'mongodb',
   hostname: '127.0.0.1',
   port: PORT,

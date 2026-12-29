@@ -135,3 +135,57 @@ describe('databases', () => {
     expect(await handlers['database:export-documents'](FIND)).toEqual({ rowCount: null });
   });
 });
+
+describe('changing a database', () => {
+  const setUp = (changesEveryRow: boolean, answer: boolean) => {
+    const pending = { changeId: randomUUID(), affectedRows: 3, milliseconds: 1 };
+    const writer = {
+      assertCanUndo: vi.fn().mockResolvedValue({ changesEveryRow }),
+      runChange: vi.fn().mockResolvedValue(pending),
+      saveChanges: vi.fn().mockResolvedValue(undefined),
+    };
+    const confirmEveryRow = vi.fn().mockResolvedValue(answer);
+    const sqlWriterFor = vi.fn().mockReturnValue(writer);
+    const handlers = createRequestHandlers(
+      standIn<HandlerDependencies>({
+        databases: { sqlWriterFor },
+        prompts: { confirmEveryRow },
+        sessions: { nameOf: () => '“shop” (deploy@192.0.2.1)' },
+      }),
+    );
+    const run = () => handlers['database:run-change']({ ...REF, database: 'shop', sql: 'DELETE FROM a' });
+    return { handlers, run, writer, pending, confirmEveryRow, sqlWriterFor };
+  };
+
+  it('asks in a system window before every row of a table is changed, and names the server', async () => {
+    const refused = setUp(true, false);
+    expect(await refused.run()).toBeNull();
+    expect(refused.confirmEveryRow).toHaveBeenCalledWith('“shop” (deploy@192.0.2.1)');
+    expect(refused.writer.runChange).not.toHaveBeenCalled();
+
+    const accepted = setUp(true, true);
+    expect(await accepted.run()).toEqual(accepted.pending);
+    expect(accepted.writer.runChange).toHaveBeenCalledExactlyOnceWith({ database: 'shop', sql: 'DELETE FROM a' });
+  });
+
+  it('does not ask when the rows are named, and runs nothing that was not checked first', async () => {
+    const { run, writer, pending, confirmEveryRow } = setUp(false, false);
+    expect(await run()).toEqual(pending);
+    expect(confirmEveryRow).not.toHaveBeenCalled();
+
+    writer.assertCanUndo.mockRejectedValue(new Error('not possible'));
+    await expect(run()).rejects.toThrow('not possible');
+    expect(writer.runChange).toHaveBeenCalledOnce();
+  });
+
+  it('saves rows through the login they belong to', async () => {
+    const { handlers, writer, sqlWriterFor } = setUp(false, false);
+    const table = { ...REF, database: 'shop', table: 'orders' };
+    const changes = [{ type: 'delete' as const, key: { id: '1' }, before: { id: '1' } }];
+
+    expect(await handlers['database:save-changes']({ ...table, changes })).toBeNull();
+
+    expect(sqlWriterFor).toHaveBeenCalledWith(table);
+    expect(writer.saveChanges).toHaveBeenCalledWith(table, changes);
+  });
+});

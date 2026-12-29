@@ -66,6 +66,14 @@ export const CHANNELS = [
   'database:export-query',
   'database:documents',
   'database:export-documents',
+  'database:editable-table',
+  'database:preview-changes',
+  'database:save-changes',
+  'database:run-change',
+  'database:finish-change',
+  'database:read-document',
+  'database:save-document',
+  'database:delete-document',
 ] as const;
 
 export type Channel = (typeof CHANNELS)[number];
@@ -253,6 +261,8 @@ export type Result<Value> = { ok: true; value: Value } | { ok: false; code: stri
 
 export type EventMap = {
   'vault:locked': null;
+  /** Whether this computer is in any network. Repeated every few seconds, also without a change. */
+  'network:status': { hasNetwork: boolean };
   'terminal:data': SessionRef & { data: Uint8Array };
   /** Lost means that neither the user nor the shell ended it. */
   'session:closed': SessionRef & { wasLost: boolean };

@@ -13,7 +13,7 @@ function quoteInSql(expression: string): string {
 }
 
 /** The name under which a table is listed. See toSqlName, which reads it. */
-function listedName(schema: string, table: string): string {
+export function listedName(schema: string, table: string): string {
   return `CASE
     WHEN ${table} ~ '[."]' OR ${schema} ~ '[."]' THEN ${quoteInSql(schema)} || '.' || ${quoteInSql(table)}
     WHEN ${schema} = 'public' THEN ${table}::text
@@ -22,7 +22,7 @@ function listedName(schema: string, table: string): string {
 }
 
 /** The number under which the server knows a table. */
-function idOf(name: TableName): string {
+export function idOf(name: TableName): string {
   return `to_regclass('${toSqlName('postgresql', name).replaceAll("'", "''")}')`;
 }
 

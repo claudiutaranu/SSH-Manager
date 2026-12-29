@@ -1,4 +1,4 @@
-import { Binary, BSONRegExp, Code, DBRef, Decimal128, Long, ObjectId, Timestamp, UUID } from 'mongodb';
+import { Binary, BSONRegExp, Code, DBRef, Decimal128, Double, Int32, Long, ObjectId, Timestamp, UUID } from 'mongodb';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { formatShellText } from '@main/database/mongo/format-shell-text.js';
@@ -54,9 +54,29 @@ describe('parseShellText', () => {
     '{ a: NumberLong(9007199254740993) }',
     '{ a: HexData(0, "0") }',
     '{ a: ISODate("no") }',
+    '{ a: ISODate("room 5") }',
+    '{ a: ISODate("2026-02-31") }',
+    '{ a: NumberInt("abc") }',
+    '{ a: NumberInt(5.5) }',
+    '{ a: NumberInt(2147483648) }',
+    '{ a: Double("abc") }',
+    '{ a: Double("") }',
+    '{ a: Double("1e999") }',
+    '{ a: BSONRegExp(5) }',
     '['.repeat(50_000),
   ])('refuses everything that is not a value: %s', (text) => {
     expect(() => parseShellText(text)).toThrow();
+  });
+
+  it('reads numbers and patterns that need a call', () => {
+    expect(parseShellText('[Double(5), NumberDouble("-2.5e3"), Double("NaN"), NumberInt("-7")]')).toEqual([
+      new Double(5),
+      new Double(-2500),
+      new Double(NaN),
+      new Int32(-7),
+    ]);
+    expect(parseShellText('BSONRegExp("(?i)a/b", "x")')).toEqual(new BSONRegExp('(?i)a/b', 'x'));
+    expect(parseShellText('ISODate("2024-02-29")')).toEqual(new Date('2024-02-29T00:00:00Z'));
   });
 
   it('keeps a field called __proto__ a field', () => {

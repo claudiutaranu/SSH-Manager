@@ -64,6 +64,7 @@ describe('inventory', () => {
       port: 3306,
       username: 'app',
       password: 'database-secret',
+      allowsChanges: false,
     };
     const saved = saveHost(buildInput())(EMPTY_VAULT_DATA);
     const data = { ...saved, hosts: saved.hosts.map((host) => ({ ...host, databases: [database] })) };
@@ -85,7 +86,7 @@ describe('inventory', () => {
       }).hosts[0];
 
     const host = parse(old);
-    expect(host?.databases).toEqual([{ ...old, id: host?.id, engine: 'mysql', database: '' }]);
+    expect(host?.databases).toEqual([{ ...old, id: host?.id, engine: 'mysql', database: '', allowsChanges: false }]);
     expect(parse(old)).toEqual(host);
     expect(parse(null)?.databases).toEqual([]);
   });

@@ -17,7 +17,7 @@ import { toCell, toColumn } from './mysql-cells.js';
 
 const UNKNOWN_VARIABLE = 1193;
 
-function run(connection: Connection, sql: string): Promise<void> {
+export function run(connection: Connection, sql: string): Promise<void> {
   return new Promise((resolve, reject) => {
     connection.query(sql, (error) => {
       if (error) reject(error);
@@ -36,7 +36,7 @@ function findQueries(connection: Connection, mark: string): Promise<number[]> {
   });
 }
 
-async function runIfKnown(connection: Connection, sql: string): Promise<void> {
+export async function runIfKnown(connection: Connection, sql: string): Promise<void> {
   try {
     await run(connection, sql);
   } catch (error) {
@@ -44,7 +44,7 @@ async function runIfKnown(connection: Connection, sql: string): Promise<void> {
   }
 }
 
-function connect(stream: Duplex, { username, password }: DatabaseLogin): Promise<Connection> {
+export function openMysql(stream: Duplex, { username, password }: DatabaseLogin): Promise<Connection> {
   return new Promise((resolve, reject) => {
     const connection = createConnection({
       stream,
@@ -68,25 +68,33 @@ function connect(stream: Duplex, { username, password }: DatabaseLogin): Promise
   });
 }
 
+/** Stands in front of a query, so exactly this one can be found among all the others. */
+export function createMark(): string {
+  return `/* ssh-manager ${randomUUID()} */`;
+}
+
+export function stopMarked(mark: string): StopQuery {
+  return async (stream, login) => {
+    const connection = await openMysql(stream, login);
+    try {
+      // The number of a connection alone is not enough: after a restart it can belong to someone else.
+      for (const id of await findQueries(connection, mark)) await run(connection, `KILL QUERY ${id}`);
+    } finally {
+      connection.destroy();
+    }
+  };
+}
+
 /** MySQL and MariaDB. */
 class MysqlConnection implements DriverConnection {
   /** What was last set, so it is not sent again before every query. */
   private settings = '';
   private database: string | null = null;
-  /** Stands in front of every query, so exactly this one can be found among all the others. */
-  private readonly mark = `/* ssh-manager ${randomUUID()} */`;
+  private readonly mark = createMark();
 
   constructor(private readonly connection: Connection) {}
 
-  readonly stopQuery: StopQuery = async (stream, login) => {
-    const connection = await connect(stream, login);
-    try {
-      // The number of a connection alone is not enough: after a restart it can belong to someone else.
-      for (const id of await findQueries(connection, this.mark)) await run(connection, `KILL QUERY ${id}`);
-    } finally {
-      connection.destroy();
-    }
-  };
+  readonly stopQuery = stopMarked(this.mark);
 
   canRead(): boolean {
     return true;
@@ -150,5 +158,5 @@ class MysqlConnection implements DriverConnection {
 
 export async function connectToMysql({ stream, login, whenClosed }: ConnectTarget): Promise<DriverConnection> {
   // The driver itself would wait forever.
-  return new MysqlConnection(await Promise.race([connect(stream, login), whenClosed]));
+  return new MysqlConnection(await Promise.race([openMysql(stream, login), whenClosed]));
 }

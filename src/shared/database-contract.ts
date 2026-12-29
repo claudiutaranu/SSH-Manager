@@ -1,3 +1,4 @@
+import type { DatabaseChangeRequests, DatabaseChangeResponses } from '@shared/database-changes.js';
 import type {
   DatabaseLoginInput,
   DatabaseLoginSummary,
@@ -16,7 +17,7 @@ import type {
 
 type SessionRef = { sessionId: string };
 
-export type DatabaseRequests = {
+export type DatabaseRequests = DatabaseChangeRequests & {
   'database:logins': SessionRef;
   'database:save-login': SessionRef & DatabaseLoginInput;
   'database:forget-login': DatabaseRef;
@@ -33,7 +34,7 @@ export type DatabaseRequests = {
 };
 
 /** What the main process answers, where it is more than "done". An export answers null when no file was chosen. */
-export type DatabaseResponses = {
+export type DatabaseResponses = DatabaseChangeResponses & {
   'database:logins': DatabaseLoginSummary[];
   'database:save-login': { id: string };
   /** False when the user decided to keep it. */

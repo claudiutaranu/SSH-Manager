@@ -74,6 +74,8 @@ const storedDatabaseLoginSchema = z.strictObject({
   port: portSchema,
   username: z.string(),
   password: z.string(),
+  // Nobody has allowed it for the logins saved before it was possible.
+  allowsChanges: z.boolean().default(false),
 });
 
 export const hostSchema = z.strictObject({

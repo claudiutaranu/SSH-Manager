@@ -139,6 +139,14 @@ export class Prompts {
     });
   }
 
+  confirmEveryRow(server: string): Promise<boolean> {
+    return this.confirm({
+      message: `Change every row of the table on ${server}?`,
+      detail: 'There is no WHERE that says which rows are meant.',
+      action: 'Change every row',
+    });
+  }
+
   confirmForget(account: string): Promise<boolean> {
     return this.confirm({
       message: `Forget the login ${account}?`,

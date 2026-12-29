@@ -163,6 +163,12 @@
 .read-only svg {
   color: var(--lime);
 }
+.read-only.changeable {
+  color: var(--text);
+}
+.read-only.changeable svg {
+  color: var(--danger);
+}
 .sql-editor {
   flex: none;
   height: 34%;

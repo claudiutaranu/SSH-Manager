@@ -19,6 +19,7 @@ const SAVED = {
   username: 'app',
   password: 'db-secret',
   database: '',
+  allowsChanges: false,
 } as const;
 
 describe('a saved database password', () => {
@@ -61,6 +62,29 @@ describe('the databases of a host', () => {
     await expect(databases.overview({ sessionId: 's1', loginId: SAVED.id })).rejects.toMatchObject({
       code: 'DATABASE_NO_LOGIN',
     });
+  });
+});
+
+describe('changing a database', () => {
+  it('is possible only for a login where the user allowed it, and never again once it was taken back', async () => {
+    const vault = await (await createSandbox()).open();
+    await vault.create(PASSWORD);
+    const allowed = { ...SAVED, id: randomUUID(), port: 3307, allowsChanges: true } as const;
+    const host = buildHost({ databases: [SAVED, allowed] });
+    await vault.update(addHost(host));
+    const sessions = { hostIdOf: () => host.id, openTunnel: vi.fn() };
+    const databases = new Databases({ vault, sessions, prompts: { chooseExportLocation: vi.fn() } });
+    const refused = { name: 'AppError', code: 'DATABASE_READ_ONLY' };
+    const write = (loginId: string) => () => databases.sqlWriterFor({ sessionId: 's1', loginId });
+
+    expect(write(SAVED.id)).toThrow(expect.objectContaining(refused));
+    expect(write(randomUUID())).toThrow(expect.objectContaining(refused));
+    expect(write(allowed.id)).not.toThrow();
+    await vault.update((data) => ({
+      ...data,
+      hosts: data.hosts.map((item) => ({ ...item, databases: [{ ...allowed, allowsChanges: false }] })),
+    }));
+    expect(write(allowed.id)).toThrow(expect.objectContaining(refused));
   });
 });
 

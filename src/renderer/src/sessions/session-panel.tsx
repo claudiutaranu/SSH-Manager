@@ -99,6 +99,7 @@ export function SessionPanel({ isActive, inventory, onReconnect, welcome }: Sess
                 isActive={isFocused}
               />
               <DatabasePanel
+                serverName={title}
                 source={{ tabId: id, sessionId: connectionId }}
                 isVisible={shownView === 'database'}
                 isActive={isFocused}

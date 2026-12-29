@@ -53,7 +53,11 @@ type ClientOptions = ReaderOptions & { connect: Connect };
 const GIVEN_UP = new Set<AppErrorCode>(['DATABASE_CLOSED', 'DATABASE_TOO_SLOW']);
 
 /** Fails after a while. What was started is closed by the caller. */
-async function withTimeout<Value>(work: Promise<Value>, milliseconds: number, code: AppErrorCode): Promise<Value> {
+export async function withTimeout<Value>(
+  work: Promise<Value>,
+  milliseconds: number,
+  code: AppErrorCode,
+): Promise<Value> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {

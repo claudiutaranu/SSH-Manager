@@ -26,6 +26,7 @@ const MONGO_PORT = 33_969;
 const SILENT_PORT = 33_974;
 const LOGIN: DatabaseLoginInput = {
   id: null,
+  allowsChanges: false,
   engine: 'mysql',
   hostname: '127.0.0.1',
   port: MYSQL_PORT,

@@ -1,3 +1,4 @@
+import type { DatabaseChangeRequests } from '@shared/database-changes.js';
 import type { Channel, RequestMap, ResponseMap } from '@shared/ipc-contract.js';
 
 import type { Databases } from '../database/databases.js';
@@ -18,6 +19,7 @@ export type RequestHandlers = { [C in Channel]: Handler<C> };
 
 /** The handlers of one area, such as every "files:" channel. */
 export type HandlersFor<Prefix extends string> = Pick<RequestHandlers, Extract<Channel, `${Prefix}:${string}`>>;
+export type DatabaseChangeChannel = Extract<Channel, keyof DatabaseChangeRequests>;
 export type KeyChannel = Extract<Channel, `inventory:${string}-key`>;
 
 export type HandlerDependencies = {

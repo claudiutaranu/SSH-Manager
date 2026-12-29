@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AtSign, Database, Hash, User } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useState, type ReactNode } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import {
+  isSameAccount,
   databaseLoginSchema,
   DEFAULT_DATABASE_PORTS,
   type DatabaseEngine,
@@ -15,14 +16,19 @@ import { request } from '../api/api-client.js';
 import { useWhenLocked } from '../helpers/use-when-locked.js';
 import { Field } from '../ui/field.js';
 import { PasswordField } from '../ui/password-field.js';
+import { SelectRow } from '../ui/select-row.js';
 import { Switch, type SwitchOption } from '../ui/switch.js';
 import { databaseKey, refreshLogins } from './database-queries.js';
+import { useUnsavedStore } from './unsaved-changes.js';
+import { ConfirmDialog } from '../ui/confirm-dialog.js';
 import { ErrorMessage } from '../ui/error-message.js';
 
 type DatabaseLoginFormProps = {
   sessionId: string;
   /** Null for a new one. */
   login: DatabaseLoginSummary | null;
+  /** All of this host. */
+  logins: readonly DatabaseLoginSummary[];
   /** What a new one most likely is. */
   suggestedEngine: DatabaseEngine;
   /** Null when there is nothing to go back to. */
@@ -53,7 +59,7 @@ const DATABASE_FIELDS: Partial<Record<DatabaseEngine, DatabaseField>> = {
 };
 
 export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
-  const { sessionId, login, suggestedEngine, onCancel, onDone } = props;
+  const { sessionId, login, logins, suggestedEngine, onCancel, onDone } = props;
   const queryClient = useQueryClient();
   const {
     register,
@@ -71,6 +77,7 @@ export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
       port: DEFAULT_DATABASE_PORTS[suggestedEngine],
       username: '',
       database: '',
+      allowsChanges: false,
       ...login,
       password: '',
     },
@@ -104,6 +111,13 @@ export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
       onDone(null);
     },
   });
+  const unsaved = useUnsavedStore((state) => state.places);
+  const [question, setQuestion] = useState<{ proceed: () => void } | null>(null);
+  /** Every tab that is connected to this host uses the same login, and starts again when it changes. */
+  const askBeforeLoss = (loginId: string | undefined, proceed: () => void): void => {
+    if (unsaved.some((place) => place.loginId === loginId)) setQuestion({ proceed });
+    else proceed();
+  };
   /** Leaving now would not undo what the app is doing already. */
   const isBusy = saving.isPending || forgetting.isPending;
   const failure = saving.error ?? forgetting.error;
@@ -113,12 +127,15 @@ export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
       <form
         onSubmit={(event) =>
           void handleSubmit((input) => {
-            saving.mutate(input);
+            const replaced = login ?? logins.find((saved) => isSameAccount(saved, input));
+            askBeforeLoss(replaced?.id, () => {
+              saving.mutate(input);
+            });
           })(event)
         }
       >
         <h2>Connect to a database</h2>
-        <p>The connection goes through SSH, so the database needs no open port. Here you can only read.</p>
+        <p>The connection goes through SSH, so the database needs no open port.</p>
         <Switch label="Kind of database" options={ENGINE_OPTIONS} value={engine} onChange={chooseEngine} />
         <div className="row">
           <Field
@@ -152,6 +169,18 @@ export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
             <input {...register('database')} placeholder={databaseField.placeholder} spellCheck={false} />
           </Field>
         )}
+        <Controller
+          control={control}
+          name="allowsChanges"
+          render={({ field }) => (
+            <SelectRow
+              label="Allow changes"
+              note="Without it the server itself refuses them. Leave it off where a mistake would hurt."
+              isChecked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
         <ErrorMessage error={failure} />
         <div className="actions">
           {login && (
@@ -160,7 +189,9 @@ export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
               className="danger"
               disabled={isBusy}
               onClick={() => {
-                forgetting.mutate(login.id);
+                askBeforeLoss(login.id, () => {
+                  forgetting.mutate(login.id);
+                });
               }}
             >
               Forget login
@@ -176,6 +207,20 @@ export function DatabaseLoginForm(props: DatabaseLoginFormProps): ReactNode {
           </button>
         </div>
       </form>
+      {question && (
+        <ConfirmDialog
+          title="Lose unsaved changes?"
+          text="There are changes made with this login that are not saved in the database, maybe in another tab. They will be lost."
+          action="Lose them and go on"
+          onConfirm={() => {
+            setQuestion(null);
+            question.proceed();
+          }}
+          onClose={() => {
+            setQuestion(null);
+          }}
+        />
+      )}
     </div>
   );
 }

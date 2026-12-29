@@ -37,7 +37,15 @@ async function setUp(): Promise<Setup> {
   const files = new FilesBeingWritten();
   const databases = {
     logins: () => [
-      { id: 'l1', engine: 'mysql', hostname: '127.0.0.1', port: 3306, username: 'app', database: '' } as const,
+      {
+        id: 'l1',
+        engine: 'mysql',
+        hostname: '127.0.0.1',
+        port: 3306,
+        username: 'app',
+        database: '',
+        allowsChanges: false,
+      } as const,
     ],
     forgetLogin: vi.fn(),
   };

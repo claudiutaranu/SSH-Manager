@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MAX_CHANGES_AT_ONCE } from '@shared/database-changes.js';
 import { saveDatabaseLoginSchema } from '@shared/database.js';
 import { isPasswordLongEnough } from '@shared/password-policy.js';
 import { usernameSchema, labelSchema, hostInputSchema, keyInputSchema } from '@shared/host-input.js';
@@ -29,6 +30,16 @@ const name = z.string().min(1).max(MAX_NAME_LENGTH);
 const databaseRef = { sessionId, loginId: z.uuid() };
 const table = { ...databaseRef, database: name, table: name };
 const query = z.strictObject({ ...databaseRef, database: name.nullable(), sql: z.string().min(1).max(MAX_SQL_LENGTH) });
+const cell = z.string().max(MAX_TEXT_LENGTH).nullable();
+const rowValues = z.record(name, cell);
+const rowChange = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('update'), key: rowValues, before: rowValues, after: rowValues }),
+  z.strictObject({ type: z.literal('insert'), values: rowValues }),
+  z.strictObject({ type: z.literal('delete'), key: rowValues, before: rowValues }),
+]);
+const tableChanges = z.strictObject({ ...table, changes: z.array(rowChange).min(1).max(MAX_CHANGES_AT_ONCE) });
+const documentId = z.string().min(1).max(MAX_SQL_LENGTH);
+const version = z.string().max(MAX_VERSION_LENGTH);
 const documentText = z.string().max(MAX_SQL_LENGTH);
 const documentQuery = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('find'), filter: documentText, sort: documentText }),
@@ -117,6 +128,19 @@ export const requestSchemas: { [C in Channel]: z.ZodType<RequestMap[C]> } = {
   'database:export-documents': z.strictObject({ ...table, query: documentQuery }),
   'database:export-table': z.strictObject(table),
   'database:export-query': query,
+  'database:editable-table': z.strictObject(table),
+  'database:preview-changes': tableChanges,
+  'database:save-changes': tableChanges,
+  'database:run-change': query,
+  'database:finish-change': z.strictObject({ ...databaseRef, changeId: z.uuid(), isKept: z.boolean() }),
+  'database:read-document': z.strictObject({ ...table, documentId }),
+  'database:save-document': z.strictObject({
+    ...table,
+    documentId: documentId.nullable(),
+    version: version.nullable(),
+    text: z.string().max(MAX_TEXT_LENGTH),
+  }),
+  'database:delete-document': z.strictObject({ ...table, documentId, version }),
   'files:delete': z.strictObject({ sessionId, path, type: z.enum(['directory', 'file', 'link', 'other']) }),
 };
 

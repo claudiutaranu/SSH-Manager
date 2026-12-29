@@ -30,6 +30,8 @@ const databaseLoginFields = z.strictObject({
   password: z.string().max(1024),
   /** For PostgreSQL the one to open first, for MongoDB the one that knows the user. Empty means the usual one. */
   database: z.string().trim().max(255),
+  /** Off unless the user turned it on for this one. Everything else about databases only reads. */
+  allowsChanges: z.boolean(),
 });
 
 const NAMELESS = { path: ['username'], error: 'Enter a username' };
@@ -55,6 +57,13 @@ export function nameAccount({ username, hostname, port }: DatabaseLoginSummary):
   return `${username === '' ? '' : `${username}@`}${hostname}:${port}`;
 }
 
+/** MongoDB can know two users of one name, each in a database of its own. */
+export type DatabaseAccount = Pick<DatabaseLoginInput, 'engine' | 'hostname' | 'port' | 'username' | 'database'>;
+
+export function isSameAccount(left: DatabaseAccount, right: DatabaseAccount): boolean {
+  return (['engine', 'hostname', 'port', 'username', 'database'] as const).every((part) => left[part] === right[part]);
+}
+
 /** One host can have several databases, such as MySQL next to MongoDB. */
 export type DatabaseRef = { sessionId: string; loginId: string };
 export type DatabaseOverview = { version: string; databases: string[] };
@@ -69,6 +78,8 @@ export type DatabaseResult = {
   rows: DatabaseCell[][];
   isCut: boolean;
   milliseconds: number;
+  /** Row and column of every value that is not here as a whole. */
+  shortenedCells: [row: number, column: number][];
 };
 export type TableStructure = { columns: DatabaseResult; indexes: DatabaseResult };
 export type TableName = { database: string; table: string };
@@ -85,6 +96,8 @@ export type DocumentRequest = DocumentExport & { page: number };
 /** Every document is one text, and once more a row of the grid. Cut means that there are more of them. */
 export type DocumentPage = {
   documents: string[];
+  /** Their _id, in the exact notation of MongoDB. Empty for the result of a pipeline, which may be no stored document. */
+  ids: string[];
   grid: Pick<DatabaseResult, 'columns' | 'rows'>;
   isCut: boolean;
   milliseconds: number;

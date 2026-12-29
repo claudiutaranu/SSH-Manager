@@ -25,7 +25,8 @@ export type SqlQuery = { database: string | null; sql: string };
 
 const QUERY_SECONDS = 30;
 const MAX_ROWS = 500;
-const MAX_CELL_LENGTH = 20_000;
+/** A longer text is shown only in part. */
+export const MAX_CELL_LENGTH = 20_000;
 const MAX_RESULT_LENGTH = 20_000_000;
 
 /** Reads MySQL, MariaDB and PostgreSQL. */
@@ -74,7 +75,7 @@ export class SqlReader implements DatabaseReader {
 
   async query(query: SqlQuery, maxRows = MAX_ROWS): Promise<DatabaseResult> {
     const startedAt = performance.now();
-    const result: DatabaseResult = { columns: [], rows: [], isCut: false, milliseconds: 0 };
+    const result: DatabaseResult = { columns: [], rows: [], isCut: false, milliseconds: 0, shortenedCells: [] };
     let length = 0;
     await this.client.read({
       ...query,
@@ -90,7 +91,11 @@ export class SqlReader implements DatabaseReader {
           result.isCut = true;
           return isFirstExtra && length <= MAX_RESULT_LENGTH;
         }
-        const row = cells.map((cell) => (cell === null ? null : shorten(cell, MAX_CELL_LENGTH)));
+        const row = cells.map((cell, column) => {
+          if (cell === null || cell.length <= MAX_CELL_LENGTH) return cell;
+          result.shortenedCells.push([result.rows.length, column]);
+          return shorten(cell, MAX_CELL_LENGTH);
+        });
         length += row.reduce((sum, cell) => sum + (cell?.length ?? 0), 0);
         result.rows.push(row);
         return true;

@@ -10,13 +10,14 @@ import { FailedToLoad } from '../ui/failed-to-load.js';
 
 type DatabasePanelProps = {
   source: Omit<DatabaseSource, 'loginId'>;
+  serverName: string;
   isVisible: boolean;
   isActive: boolean;
 };
 /** Without a login it is for a new one. */
 type OpenForm = { login: DatabaseLoginSummary | null };
 
-export function DatabasePanel({ source, isVisible, isActive }: DatabasePanelProps): ReactNode {
+export function DatabasePanel({ source, serverName, isVisible, isActive }: DatabasePanelProps): ReactNode {
   const [form, setForm] = useState<OpenForm | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [visitedIds, setVisitedIds] = useState<readonly string[]>([]);
@@ -39,6 +40,7 @@ export function DatabasePanel({ source, isVisible, isActive }: DatabasePanelProp
         <DatabaseLoginForm
           sessionId={source.sessionId}
           login={openForm.login}
+          logins={logins}
           suggestedEngine={
             databaseEngineSchema.options.find((engine) => logins.every((login) => login.engine !== engine)) ?? 'mysql'
           }
@@ -70,6 +72,7 @@ export function DatabasePanel({ source, isVisible, isActive }: DatabasePanelProp
                   />
                 }
                 login={login}
+                serverName={serverName}
                 isActive={isActive && isVisible && isShown}
                 onEditLogin={() => {
                   setForm({ login });

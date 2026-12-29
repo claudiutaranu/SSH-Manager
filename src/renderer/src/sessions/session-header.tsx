@@ -2,6 +2,7 @@ import { CodeXml, Columns2, Database, Folder, LayoutGrid, SquareTerminal, X } fr
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { request } from '../api/api-client.js';
+import { useUnsavedStore } from '../database/unsaved-changes.js';
 import { useEditorStore } from '../editor/editor-store.js';
 import { ConfirmDialog } from '../ui/confirm-dialog.js';
 import { IconButton } from '../ui/icon-button.js';
@@ -20,6 +21,7 @@ const ICON_SIZE = 15;
 export function SessionHeader({ active }: { active: Session }): ReactNode {
   const { sessions, page, isGrid, activate, show, toggleGrid, remove } = useSessionStore();
   const { files, closeAll } = useEditorStore();
+  const unsavedChanges = useUnsavedStore((state) => state.places);
   const [closing, setClosing] = useState<Session | null>(null);
 
   const activeId = active.id;
@@ -36,6 +38,9 @@ export function SessionHeader({ active }: { active: Session }): ReactNode {
   };
   const describeLoss = ({ id, isCopying }: Session): string | null => {
     if (isCopying) return 'Files are still being copied. Closing stops that.';
+    if (unsavedChanges.some(({ tabId }) => tabId === id)) {
+      return 'Changes that are not saved in the database will be lost.';
+    }
     const hasUnsaved = files.some(({ tabId, hasChanges }) => tabId === id && hasChanges);
     return hasUnsaved
       ? 'Files open in its editor have changes that are not saved on the server. They will be lost.'

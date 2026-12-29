@@ -17,6 +17,7 @@ const MEBIBYTE = 1024 * 1024;
 /** An administrator, so only the app stands between a query and the data. */
 const LOGIN: DatabaseLoginInput = {
   id: null,
+  allowsChanges: false,
   engine: 'postgresql',
   hostname: '127.0.0.1',
   port: PORT,

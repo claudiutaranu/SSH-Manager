@@ -25,6 +25,7 @@ const LOGIN = {
   username: 'app',
   password: '',
   database: '',
+  allowsChanges: false,
 };
 const TABLE = { sessionId: ID, loginId: ID, database: 'shop', table: 'orders' };
 const FIND = { type: 'find', filter: '', sort: '' };

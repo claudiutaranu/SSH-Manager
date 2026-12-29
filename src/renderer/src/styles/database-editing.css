@@ -1,0 +1,144 @@
+/* A changed, a new and a deleted row differ in their sign and in how the text is drawn, not only in colour. */
+.result-grid.editable th {
+  z-index: 2;
+}
+.result-grid.editable tbody th {
+  position: static;
+  height: 34px;
+  padding: 0;
+  border-color: var(--anthracite);
+  background: none;
+}
+.result-grid.editable tbody th label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 56px;
+  height: 33px;
+  padding: 0 10px;
+}
+.result-grid.editable tbody th input {
+  flex: none;
+  width: 14px;
+  min-height: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.result-grid.editable tbody th span {
+  display: flex;
+}
+.result-grid.editable tbody th svg {
+  color: inherit;
+}
+.result-grid.editable td:focus-visible {
+  outline-offset: -2px;
+}
+.result-grid.editable tr[aria-selected='true'] {
+  background: var(--anthracite);
+}
+.result-grid.editable td.changed {
+  box-shadow: inset 3px 0 0 #e8c15a;
+  font-weight: 650;
+}
+.changed-row th span {
+  color: #e8c15a;
+}
+.new-row th span {
+  color: var(--lime);
+}
+.new-row :is(th, td) {
+  border-bottom-style: dashed;
+  border-bottom-color: var(--lime);
+}
+.deleted-row th span {
+  color: var(--danger);
+}
+.deleted-row td {
+  color: var(--danger);
+  text-decoration: line-through;
+}
+.result-grid td.editing {
+  position: relative;
+  min-width: 200px;
+  padding: 0 3px;
+  overflow: visible;
+}
+.cell-input input {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.cell-input input::placeholder {
+  font-style: italic;
+}
+.cell-tools {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 3px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--anthracite);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+.cell-tools button {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.cell-note {
+  padding: 14px 24px 0;
+}
+.cell-dialog,
+.review {
+  display: grid;
+  gap: 14px;
+  padding: 18px 24px 22px;
+}
+.cell-dialog .space {
+  flex: 1;
+}
+.changes-bar {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+  font-size: 13px;
+}
+.changes-bar > span {
+  flex: 1;
+}
+.changes-bar button {
+  min-height: 30px;
+  font-size: 13px;
+}
+.statements {
+  max-height: 46vh;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--deep);
+  font: 12.5px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-wrap;
+}
+.statements li + li {
+  margin-top: 8px;
+}
+.dependents ul {
+  margin-top: 6px;
+}
+.database-tab > footer > div.hint .error {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

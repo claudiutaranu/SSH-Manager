@@ -8,6 +8,7 @@ import { Connector } from './sessions/connector.js';
 import { FilesBeingWritten } from './remote-files/files-being-written.js';
 import { FileTransfers } from './remote-files/file-transfers.js';
 import { registerIpcRoutes } from './ipc/ipc-router.js';
+import { watchNetwork } from './app/network-status.js';
 import { createMainWindow, loadPage } from './app/main-window.js';
 import { reservePageScheme } from './app/page-protocol.js';
 import { deviceSecurity } from './app/device-security.js';
@@ -111,6 +112,9 @@ async function start(): Promise<void> {
   const stopAutoLock = startAutoLock(() => {
     void lock();
   });
+  const stopNetworkWatch = watchNetwork((hasNetwork) => {
+    emit('network:status', { hasNetwork });
+  });
   app.on('second-instance', () => {
     if (window.isMinimized()) window.restore();
     window.focus();
@@ -120,6 +124,7 @@ async function start(): Promise<void> {
   });
   window.on('closed', () => {
     stopAutoLock();
+    stopNetworkWatch();
     app.quit();
   });
   let hasCleanedUp = false;

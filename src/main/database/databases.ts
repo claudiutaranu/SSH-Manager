@@ -1,19 +1,21 @@
 import { randomUUID } from 'node:crypto';
 
-import type {
-  DatabaseLoginInput,
-  DatabaseLoginSummary,
-  DatabaseOverview,
-  DatabaseRef,
-  DatabaseResult,
-  DatabaseSchema,
-  DatabaseTable,
-  DocumentExport,
-  DocumentPage,
-  DocumentRequest,
-  TablePage,
-  TableRef,
-  TableStructure,
+import {
+  isSameAccount,
+  type DatabaseAccount,
+  type DatabaseLoginInput,
+  type DatabaseLoginSummary,
+  type DatabaseOverview,
+  type DatabaseRef,
+  type DatabaseResult,
+  type DatabaseSchema,
+  type DatabaseTable,
+  type DocumentExport,
+  type DocumentPage,
+  type DocumentRequest,
+  type TablePage,
+  type TableRef,
+  type TableStructure,
 } from '@shared/database.js';
 import { AppError } from '../app-error.js';
 import type { Prompts } from '../app/prompts.js';
@@ -23,7 +25,10 @@ import type { DatabaseLogin } from '../vault/vault-schema.js';
 import type { VaultService } from '../vault/vault-service.js';
 import { EXPORT_SECONDS, type DatabaseReader, type ReaderOptions } from './database-reader.js';
 import { stopQuery, type StopQuery } from './unfinished-queries.js';
+import type { DocumentWriter, SqlWriter } from './database-writer.js';
 import { MongoReader } from './mongo/mongo-reader.js';
+import { createMongoWriter } from './mongo/mongo-writer.js';
+import { createSqlWriter } from './sql/sql-writer.js';
 import { SqlReader, type SqlQuery } from './sql/sql-reader.js';
 
 type Dependencies = {
@@ -31,18 +36,12 @@ type Dependencies = {
   sessions: Pick<SessionManager, 'openTunnel' | 'hostIdOf'>;
   prompts: Pick<Prompts, 'chooseExportLocation'>;
 };
-/** MongoDB can know two users of one name, each in a database of its own. */
-type Account = Pick<DatabaseLogin, 'engine' | 'hostname' | 'port' | 'username' | 'database'>;
 type Query = SqlQuery & DatabaseRef;
-type Connection = DatabaseRef & { reader: DatabaseReader };
+type Connection = DatabaseRef & { reader: DatabaseReader; writer: SqlWriter | DocumentWriter | null };
 /** Left behind on a server that could not be reached at that moment. */
-type UnfinishedQuery = { hostId: string; account: Account; stop: StopQuery; since: number };
+type UnfinishedQuery = { hostId: string; account: DatabaseAccount; stop: StopQuery; since: number };
 /** By then the server has stopped on its own. */
 const FORGET_AFTER_MS = EXPORT_SECONDS * 1000;
-
-function isSameAccount(left: Account, right: Account): boolean {
-  return (['engine', 'hostname', 'port', 'username', 'database'] as const).every((part) => left[part] === right[part]);
-}
 
 /** The databases behind the open connections. Their traffic goes through SSH, so no extra port is needed. */
 export class Databases {
@@ -52,13 +51,14 @@ export class Databases {
   constructor(private readonly dependencies: Dependencies) {}
 
   logins(sessionId: string): DatabaseLoginSummary[] {
-    return this.savedLogins(sessionId).map(({ id, engine, hostname, port, username, database }) => ({
+    return this.savedLogins(sessionId).map(({ id, engine, hostname, port, username, database, allowsChanges }) => ({
       id,
       engine,
       hostname,
       port,
       username,
       database,
+      allowsChanges,
     }));
   }
 
@@ -83,7 +83,7 @@ export class Databases {
       throw error;
     }
     void this.closeWhere(({ loginId }) => loginId === login.id);
-    this.connections.push({ sessionId, loginId: login.id, reader });
+    this.connections.push({ sessionId, loginId: login.id, reader, writer: null });
     return login.id;
   }
 
@@ -140,6 +140,18 @@ export class Databases {
     return path === null ? null : reader.exportDocuments(request, path);
   }
 
+  sqlWriterFor(ref: DatabaseRef): SqlWriter {
+    const writer = this.writerFor(ref);
+    if ('saveChanges' in writer) return writer;
+    throw new AppError('DATABASE_FAILED', 'This database does not understand SQL');
+  }
+
+  documentWriterFor(ref: DatabaseRef): DocumentWriter {
+    const writer = this.writerFor(ref);
+    if ('saveDocument' in writer) return writer;
+    throw new AppError('DATABASE_FAILED', 'This database has tables instead of documents');
+  }
+
   /** Answers when the server was told to stop what is still running, so close SSH only after that. */
   async close(sessionId: string): Promise<void> {
     await this.closeWhere((connection) => connection.sessionId === sessionId);
@@ -169,17 +181,23 @@ export class Databases {
   private async closeWhere(isMeant: (connection: Connection) => boolean): Promise<void> {
     const closing = this.connections.filter(isMeant);
     this.connections = this.connections.filter((connection) => !closing.includes(connection));
-    await Promise.all(closing.map(({ reader }) => reader.dispose()));
+    await Promise.all(
+      closing.flatMap(({ reader, writer }) => [reader.dispose(), writer?.dispose() ?? Promise.resolve()]),
+    );
   }
 
-  private readerFor({ sessionId, loginId }: DatabaseRef): DatabaseReader {
+  private readerFor(ref: DatabaseRef): DatabaseReader {
+    return this.connectionFor(ref).reader;
+  }
+
+  private connectionFor({ sessionId, loginId }: DatabaseRef): Connection {
     const existing = this.connections.find((item) => item.sessionId === sessionId && item.loginId === loginId);
-    if (existing) return existing.reader;
+    if (existing) return existing;
     const login = this.savedLogins(sessionId).find(({ id }) => id === loginId);
     if (!login) throw new AppError('DATABASE_NO_LOGIN', 'This database login is no longer saved for this host');
-    const reader = this.createReader(sessionId, login);
-    this.connections.push({ sessionId, loginId, reader });
-    return reader;
+    const connection = { sessionId, loginId, reader: this.createReader(sessionId, login), writer: null };
+    this.connections.push(connection);
+    return connection;
   }
 
   private sqlReaderFor(ref: DatabaseRef): SqlReader {
@@ -194,10 +212,28 @@ export class Databases {
     throw new AppError('DATABASE_FAILED', 'This database has tables instead of documents');
   }
 
+  /** The only way to anything that writes. Looked up every time, because the user can take it back. */
+  private writerFor(ref: DatabaseRef): SqlWriter | DocumentWriter {
+    const login = this.savedLogins(ref.sessionId).find(({ id }) => id === ref.loginId);
+    if (login?.allowsChanges !== true) {
+      throw new AppError('DATABASE_READ_ONLY', 'Changes are not allowed for this login');
+    }
+    const connection = this.connectionFor(ref);
+    const options = this.optionsFor(ref.sessionId, login);
+    connection.writer ??=
+      login.engine === 'mongodb' ? createMongoWriter(options) : createSqlWriter(login.engine, options);
+    return connection.writer;
+  }
+
   private createReader(sessionId: string, login: DatabaseLogin): DatabaseReader {
+    const options = this.optionsFor(sessionId, login);
+    return login.engine === 'mongodb' ? new MongoReader(options) : new SqlReader(login.engine, options);
+  }
+
+  private optionsFor(sessionId: string, login: DatabaseLogin): ReaderOptions {
     const { engine, hostname, port, username, database } = login;
     const hostId = this.dependencies.sessions.hostIdOf(sessionId);
-    const options: ReaderOptions = {
+    return {
       login,
       onUnfinished: (stop) => {
         this.unfinished.push({
@@ -209,7 +245,6 @@ export class Databases {
       },
       openStream: () => this.dependencies.sessions.openTunnel(sessionId, { hostname, port }),
     };
-    return engine === 'mongodb' ? new MongoReader(options) : new SqlReader(engine, options);
   }
 
   /** Never sent to another server than the one it was typed for. */

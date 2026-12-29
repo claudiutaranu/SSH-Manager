@@ -47,16 +47,21 @@ const MESSAGES: Readonly<Record<string, string>> = {
     'Nothing answers at this address and port. If the database runs on this same server, use 127.0.0.1 as the address.',
   DATABASE_NO_LOGIN: 'Enter the database login first.',
   DATABASE_LOGIN_FAILED: 'The database rejected this username or password.',
-  DATABASE_READ_ONLY: 'Only queries that read are possible here. Use the terminal to change data.',
+  DATABASE_READ_ONLY:
+    'Only queries that read are possible here. “Allow changes” in “Change login” adds INSERT, UPDATE and DELETE, nothing else.',
   DATABASE_TOO_SLOW:
     'The query was stopped because it took too long. Ask for less, for example with a filter or a limit.',
   DATABASE_CLOSED: 'The database closed the connection. Try again.',
+  DATABASE_CHANGE_EXPIRED: 'This change was already undone, so nothing was saved. Run it again if you still want it.',
   TRANSFER_INCOMPLETE: 'The transfer is incomplete. Try again.',
 };
 
 /** What the main process says about a query or a file is more useful than anything written here. */
 const EXPLAINED_BY_SERVER = new Set([
   'DATABASE_FAILED',
+  'DATABASE_ROW_CHANGED',
+  'DATABASE_CHANGE_REFUSED',
+  'DATABASE_CHANGE_UNKNOWN',
   'SFTP_FAILED',
   'SOURCE_CHANGED',
   'TRANSFER_LEFT_INCOMPLETE',

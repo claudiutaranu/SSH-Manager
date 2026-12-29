@@ -14,6 +14,9 @@ import './styles/files.css';
 import './styles/import.css';
 import './styles/editor.css';
 import './styles/database.css';
+import './styles/database-pending.css';
+import './styles/database-editing.css';
+import './styles/database-documents.css';
 import './styles/relations.css';
 
 const container = document.getElementById('root');

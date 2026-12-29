@@ -1,7 +1,7 @@
 import { Binary, BSONRegExp, Code, DBRef, Decimal128, Double, Int32, Long, ObjectId, Timestamp } from 'mongodb';
 
 const PLAIN_NAME = /^[A-Za-z_$][\w$]*$/;
-const INDENT = '  ';
+export const INDENT = '  ';
 const UUID_BYTES = 16;
 const HEX_PREVIEW_LENGTH = 64;
 
@@ -15,12 +15,12 @@ function formatDate(value: Date): string {
   return Number.isNaN(value.getTime()) ? 'ISODate("out of range")' : `ISODate("${value.toISOString()}")`;
 }
 
-function formatBinary(value: Binary): string {
+export function formatBinary(value: Binary, maxLength = HEX_PREVIEW_LENGTH): string {
   if (value.sub_type === Binary.SUBTYPE_UUID && value.length() === UUID_BYTES) {
     return `UUID("${value.toUUID().toHexString()}")`;
   }
   const hex = value.toString('hex');
-  const text = hex.length > HEX_PREVIEW_LENGTH ? `${hex.slice(0, HEX_PREVIEW_LENGTH)}… (${value.length()} bytes)` : hex;
+  const text = hex.length > maxLength ? `${hex.slice(0, maxLength)}… (${value.length()} bytes)` : hex;
   // Not BinData, which the shell reads as base64.
   return `HexData(${value.sub_type}, "${text}")`;
 }
@@ -43,9 +43,16 @@ function formatSpecial(value: object): string | null {
   return null;
 }
 
-function wrap(lines: readonly string[], { open, close, indent }: { open: string; close: string; indent: string }) {
+type Wrapping = { open: string; close: string; indent: string };
+
+/** Puts each line on its own, one step deeper than the indent. */
+export function wrap(lines: readonly string[], { open, close, indent }: Wrapping): string {
   if (lines.length === 0) return `${open}${close}`;
   return `${open}\n${lines.map((line) => `${indent}${INDENT}${line}`).join(',\n')}\n${indent}${close}`;
+}
+
+export function formatKey(name: string): string {
+  return PLAIN_NAME.test(name) ? name : JSON.stringify(name);
 }
 
 /** Writes a value the way the MongoDB shell does, so it can be copied into a filter. */
@@ -59,9 +66,6 @@ export function formatShellText(value: unknown, indent = ''): string {
     const items = value.map((item: unknown) => formatShellText(item, deeper));
     return wrap(items, { open: '[', close: ']', indent });
   }
-  const fields = Object.entries(value).map(([name, field]) => {
-    const key = PLAIN_NAME.test(name) ? name : JSON.stringify(name);
-    return `${key}: ${formatShellText(field, deeper)}`;
-  });
+  const fields = Object.entries(value).map(([name, field]) => `${formatKey(name)}: ${formatShellText(field, deeper)}`);
   return wrap(fields, { open: '{', close: '}', indent });
 }

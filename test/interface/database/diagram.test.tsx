@@ -122,6 +122,7 @@ describe('TableStructureView', () => {
       rows: [[value]],
       isCut: false,
       milliseconds: 1,
+      shortenedCells: [],
     });
     const desktop = installDesktop({
       'database:structure': () => ({ columns: grid('Field', 'city_id'), indexes: grid('Key_name', 'PRIMARY') }),
@@ -142,7 +143,7 @@ describe('TableStructureView', () => {
 
 describe('PipelineView', () => {
   it('runs what is written, and exports what was run', async () => {
-    const page = { documents: ['{ a: 1 }'], grid: { columns: [], rows: [] }, isCut: true, milliseconds: 3 };
+    const page = { documents: ['{ a: 1 }'], ids: [], grid: { columns: [], rows: [] }, isCut: true, milliseconds: 3 };
     const desktop = installDesktop({
       'database:documents': () => page,
       'database:export-documents': () => ({ rowCount: 1500 }),

@@ -50,7 +50,18 @@ type CollectionInfo = { name: string; isView: boolean };
 type FindOptions = { skip?: number; limit?: number; maxTimeMS: number };
 
 function toResult(names: readonly string[], rows: (string | null)[][]): DatabaseResult {
-  return { columns: names.map((name) => ({ name, isNumber: false })), rows, isCut: false, milliseconds: 0 };
+  return {
+    columns: names.map((name) => ({ name, isNumber: false })),
+    rows,
+    isCut: false,
+    milliseconds: 0,
+    shortenedCells: [],
+  };
+}
+
+/** Exact, unlike the text on the screen: the number 1 can be stored in several ways. */
+export function toDocumentId(id: unknown): string {
+  return BSON.EJSON.stringify(id, { relaxed: false });
 }
 
 function shortenDocument(text: string): string {
@@ -180,6 +191,7 @@ export class MongoReader implements DatabaseReader {
     const shown = found.slice(0, DOCUMENTS_PER_PAGE);
     return {
       documents: shown.map((document) => shortenDocument(formatShellText(document))),
+      ids: ready.type === 'find' ? shown.map(({ _id: id }) => toDocumentId(id)) : [],
       grid: toGrid(shown, shortenDocument),
       isCut: found.length > DOCUMENTS_PER_PAGE,
       milliseconds: Math.round(performance.now() - startedAt),

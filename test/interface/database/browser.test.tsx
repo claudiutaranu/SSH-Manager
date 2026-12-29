@@ -11,8 +11,8 @@ vi.mock('@renderer/database/query-editor.js', () => ({
   QueryEditor: ({ initialText }: { initialText: string }) => <textarea aria-label="Query" defaultValue={initialText} />,
 }));
 
-const PANEL = <DatabasePanel source={{ tabId: 't1', sessionId: 's1' }} isVisible isActive />;
-const EMPTY = { columns: [], rows: [], isCut: false, milliseconds: 1 };
+const PANEL = <DatabasePanel serverName="shop" source={{ tabId: 't1', sessionId: 's1' }} isVisible isActive />;
+const EMPTY = { columns: [], rows: [], isCut: false, milliseconds: 1, shortenedCells: [] };
 
 const idOf = (engine: DatabaseEngine, port = 1): string =>
   `00000000-0000-4000-8000-${`${engine.length}${port}`.padStart(12, '0')}`;
@@ -23,6 +23,7 @@ const buildLogin = (engine: DatabaseEngine, port = 1): DatabaseLoginSummary => (
   port,
   username: 'reader',
   database: '',
+  allowsChanges: false,
 });
 
 function installDatabase(engine: DatabaseEngine): FakeDesktop {
@@ -34,7 +35,13 @@ function installDatabase(engine: DatabaseEngine): FakeDesktop {
       { name: `${database}_big`, isView: true, rowCount: null },
     ],
     'database:rows': () => EMPTY,
-    'database:documents': () => ({ documents: [], grid: { columns: [], rows: [] }, isCut: false, milliseconds: 1 }),
+    'database:documents': () => ({
+      documents: [],
+      ids: [],
+      grid: { columns: [], rows: [] },
+      isCut: false,
+      milliseconds: 1,
+    }),
   });
 }
 
@@ -49,7 +56,9 @@ const openTabs = (): (string | null)[] => {
 describe('DatabasePanel', () => {
   it('asks nothing from the database before it is opened', () => {
     const desktop = installDatabase('mysql');
-    show(<DatabasePanel source={{ tabId: 't1', sessionId: 's1' }} isVisible={false} isActive={false} />);
+    show(
+      <DatabasePanel serverName="shop" source={{ tabId: 't1', sessionId: 's1' }} isVisible={false} isActive={false} />,
+    );
 
     expect(desktop.requestsTo('database:logins')).toEqual([]);
   });
@@ -227,7 +236,7 @@ describe('DatabasePanel', () => {
       <>
         <section aria-label="here">{PANEL}</section>
         <section aria-label="disconnected">
-          <DatabasePanel source={{ tabId: 't2', sessionId: 's2' }} isVisible isActive={false} />
+          <DatabasePanel serverName="shop" source={{ tabId: 't2', sessionId: 's2' }} isVisible isActive={false} />
         </section>
       </>,
     );

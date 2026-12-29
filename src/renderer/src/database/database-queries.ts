@@ -83,3 +83,27 @@ export function structureQuery({ tabId, ...ref }: DatabaseSource, name: TableNam
     staleTime: Infinity,
   });
 }
+
+export function editableTableQuery({ tabId, ...ref }: DatabaseSource, name: TableName) {
+  return queryOptions({
+    queryKey: [...databaseKey(ref.loginId), tabId, 'editable-table', name],
+    queryFn: () => request('database:editable-table', { ...ref, ...name }),
+    staleTime: Infinity,
+  });
+}
+
+/**
+ * Asks again for the rows on the screen of this tab, and later for every other page that was read
+ * before. Another tab may have lost its connection, and asking there now would replace its rows with an error.
+ */
+export async function refreshRows(
+  queryClient: QueryClient,
+  { loginId, tabId }: Pick<DatabaseSource, 'loginId' | 'tabId'>,
+): Promise<void> {
+  await queryClient.invalidateQueries({
+    queryKey: databaseKey(loginId),
+    predicate: ({ queryKey }) => queryKey[3] === 'rows',
+    refetchType: 'none',
+  });
+  await queryClient.refetchQueries({ queryKey: [...databaseKey(loginId), tabId, 'rows'], type: 'active' });
+}

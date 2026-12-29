@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { LockKeyhole, Plus, SquareTerminal, Table2, Workflow, X } from 'lucide-react';
+import { LockKeyhole, Plus, SquareTerminal, Table2, TriangleAlert, Workflow, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import type { DatabaseLoginSummary } from '@shared/database.js';
@@ -12,7 +12,9 @@ import { QueryView } from './query-view.js';
 import { RelationsView } from './relations/relations-view.js';
 import { TableList } from './table-list.js';
 import { TableView } from './table-view.js';
+import { UnsavedPlaceContext, useUnsavedStore } from './unsaved-changes.js';
 import { useDatabaseTabs } from './use-database-tabs.js';
+import { ConfirmDialog } from '../ui/confirm-dialog.js';
 import { FailedToLoad } from '../ui/failed-to-load.js';
 
 type DatabaseBrowserProps = {
@@ -20,6 +22,8 @@ type DatabaseBrowserProps = {
   /** Always there, so a server that cannot be reached does not hide the others. */
   switcher: ReactNode;
   login: DatabaseLoginSummary;
+  /** As the tabs call it, so it is clear where a change goes. */
+  serverName: string;
   isActive: boolean;
   onEditLogin: () => void;
 };
@@ -27,8 +31,22 @@ type DatabaseBrowserProps = {
 const ICON_SIZE = 14;
 const TAB_ICONS = { table: Table2, query: SquareTerminal, pipeline: SquareTerminal, diagram: Workflow } as const;
 
-export function DatabaseBrowser({ source, switcher, login, isActive, onEditLogin }: DatabaseBrowserProps): ReactNode {
-  const { engine } = login;
+export function DatabaseBrowser({
+  source,
+  switcher,
+  login,
+  serverName,
+  isActive,
+  onEditLogin,
+}: DatabaseBrowserProps): ReactNode {
+  const { engine, allowsChanges } = login;
+  const [closing, setClosing] = useState<{ id: string; title: string } | null>(null);
+  const unsaved = useUnsavedStore((state) => state.places);
+  const unsavedIds = new Set(
+    unsaved
+      .filter(({ tabId, loginId }) => tabId === source.tabId && loginId === source.loginId)
+      .map(({ databaseTabId }) => databaseTabId),
+  );
   const DataView = engine === 'mongodb' ? CollectionView : TableView;
   const overview = useQuery(overviewQuery(source));
   const [chosenDatabase, setChosenDatabase] = useState<string | null>(null);
@@ -98,7 +116,8 @@ export function DatabaseBrowser({ source, switcher, login, isActive, onEditLogin
                   icon={X}
                   label={`Close ${title}`}
                   onClick={() => {
-                    close(id);
+                    if (unsavedIds.has(id)) setClosing({ id, title });
+                    else close(id);
                   }}
                 />
               </div>
@@ -113,10 +132,17 @@ export function DatabaseBrowser({ source, switcher, login, isActive, onEditLogin
               }}
             />
           )}
-          <span className="read-only" title="Commands that change data are refused">
-            <LockKeyhole size={ICON_SIZE} aria-hidden />
-            Read only
-          </span>
+          {allowsChanges ? (
+            <span className="read-only changeable" title="Turn this off again with “Change login”">
+              <TriangleAlert size={ICON_SIZE} aria-hidden />
+              {`Changes allowed on ${serverName}`}
+            </span>
+          ) : (
+            <span className="read-only" title="Commands that change data are refused">
+              <LockKeyhole size={ICON_SIZE} aria-hidden />
+              Read only
+            </span>
+          )}
         </div>
         {!active && (
           <div className="editor-empty">
@@ -133,48 +159,69 @@ export function DatabaseBrowser({ source, switcher, login, isActive, onEditLogin
         )}
         {/* Every tab stays mounted, so its query, page and result are there when it is shown again. */}
         {tabs.map((tab) => (
-          <section key={tab.id} className="database-tab" hidden={tab.id !== activeId}>
-            {tab.type === 'table' && (
-              <DataView
-                source={source}
-                name={tab.name}
-                view={tab.view}
-                onChangeView={(view) => {
-                  setView(tab.id, view);
-                }}
-                onOpenRelated={(table) => {
-                  openTable({ database: tab.name.database, table }, 'relations');
-                }}
-                onOpenQuery={() => {
-                  if (engine === 'mongodb') openPipeline(tab.name);
-                  else openQuery(`SELECT *\nFROM ${toSqlName(engine, tab.name)}\nLIMIT 100;`, tab.name.database);
-                }}
-              />
-            )}
-            {tab.type === 'pipeline' && (
-              <PipelineView source={source} name={tab.name} isActive={isActive && tab.id === activeId} />
-            )}
-            {tab.type === 'diagram' && (
-              <RelationsView
-                source={source}
-                database={tab.database}
-                table={null}
-                onOpenTable={(table) => {
-                  openTable({ database: tab.database, table }, 'relations');
-                }}
-              />
-            )}
-            {tab.type === 'query' && engine !== 'mongodb' && (
-              <QueryView
-                source={source}
-                engine={engine}
-                database={tab.database}
-                initialSql={tab.initialSql}
-                isActive={isActive && tab.id === activeId}
-              />
-            )}
-          </section>
+          <UnsavedPlaceContext
+            key={tab.id}
+            value={{ tabId: source.tabId, loginId: source.loginId, databaseTabId: tab.id }}
+          >
+            <section className="database-tab" hidden={tab.id !== activeId}>
+              {tab.type === 'table' && (
+                <DataView
+                  source={source}
+                  name={tab.name}
+                  canChange={allowsChanges}
+                  view={tab.view}
+                  onChangeView={(view) => {
+                    setView(tab.id, view);
+                  }}
+                  onOpenRelated={(table) => {
+                    openTable({ database: tab.name.database, table }, 'relations');
+                  }}
+                  onOpenQuery={() => {
+                    if (engine === 'mongodb') openPipeline(tab.name);
+                    else openQuery(`SELECT *\nFROM ${toSqlName(engine, tab.name)}\nLIMIT 100;`, tab.name.database);
+                  }}
+                />
+              )}
+              {tab.type === 'pipeline' && (
+                <PipelineView source={source} name={tab.name} isActive={isActive && tab.id === activeId} />
+              )}
+              {tab.type === 'diagram' && (
+                <RelationsView
+                  source={source}
+                  database={tab.database}
+                  table={null}
+                  onOpenTable={(table) => {
+                    openTable({ database: tab.database, table }, 'relations');
+                  }}
+                />
+              )}
+              {tab.type === 'query' && engine !== 'mongodb' && (
+                <QueryView
+                  canChange={allowsChanges}
+                  source={source}
+                  engine={engine}
+                  database={tab.database}
+                  initialSql={tab.initialSql}
+                  isActive={isActive && tab.id === activeId}
+                />
+              )}
+            </section>
+          </UnsavedPlaceContext>
         ))}
+        {closing && (
+          <ConfirmDialog
+            title={`Close ${closing.title}?`}
+            text="It has changes that are not saved in the database. They will be lost."
+            action="Close anyway"
+            onConfirm={() => {
+              close(closing.id);
+              setClosing(null);
+            }}
+            onClose={() => {
+              setClosing(null);
+            }}
+          />
+        )}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { ActiveContext } from '@renderer/ui/active-context.js';
 import { installDesktop } from '../support/fake-desktop.js';
 import { show } from '../support/show.js';
 
-const NEW = { sessionId: 's1', login: null, suggestedEngine: 'mysql', onCancel: null } as const;
+const NEW = { sessionId: 's1', login: null, logins: [], suggestedEngine: 'mysql', onCancel: null } as const;
 
 describe('DatabaseLoginForm', () => {
   it('forgets a typed password when the app locks, and hides the field again', async () => {

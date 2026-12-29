@@ -26,7 +26,7 @@ function DocumentLine({ line }: { line: string }): ReactNode {
 }
 
 /** A document can have thousands of lines, and drawing all of them for a whole page takes seconds. */
-function DocumentCard({ text }: { text: string }): ReactNode {
+function DocumentCard({ text, children }: { text: string; children: ReactNode }): ReactNode {
   const [showsAll, setShowsAll] = useState(false);
   const lines = text.split('\n');
   const isLong = lines.length > SHORT_LINES + SPARE_LINES;
@@ -50,13 +50,19 @@ function DocumentCard({ text }: { text: string }): ReactNode {
           {showsAll ? 'Show less' : `Show all ${lines.length.toLocaleString('en-GB')} lines`}
         </button>
       )}
+      {children}
     </li>
   );
 }
 
-type DocumentListProps = { documents: readonly string[]; isOutdated?: boolean };
+type DocumentListProps = {
+  documents: readonly string[];
+  isOutdated?: boolean;
+  /** What can be done with the document at this place. */
+  renderActions?: ((index: number) => ReactNode) | undefined;
+};
 
-export function DocumentList({ documents, isOutdated = false }: DocumentListProps): ReactNode {
+export function DocumentList({ documents, isOutdated = false, renderActions }: DocumentListProps): ReactNode {
   return (
     <ol
       className={isOutdated ? 'document-list outdated' : 'document-list'}
@@ -65,7 +71,9 @@ export function DocumentList({ documents, isOutdated = false }: DocumentListProp
     >
       {documents.map((text, index) => (
         // Documents have no name of their own here, and a new result replaces all of them at once.
-        <DocumentCard key={index} text={text} />
+        <DocumentCard key={index} text={text}>
+          {renderActions?.(index)}
+        </DocumentCard>
       ))}
     </ol>
   );

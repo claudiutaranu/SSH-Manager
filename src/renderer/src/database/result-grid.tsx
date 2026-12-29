@@ -1,9 +1,8 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import type { DatabaseCell, DatabaseResult, RowSort } from '@shared/database.js';
-import { Modal } from '../ui/modal.js';
-import { spreadJson } from './spread-json.js';
+import { CellViewer } from './cell-viewer.js';
+import { GridHeadings } from './grid-headings.js';
 
 type ResultGridProps = {
   label: string;
@@ -15,8 +14,6 @@ type ResultGridProps = {
   isOutdated?: boolean;
 };
 type OpenCell = { column: string; value: string };
-
-const ICON_SIZE = 13;
 
 function Cell({ value }: { value: DatabaseCell }): ReactNode {
   if (value === null) return <em>NULL</em>;
@@ -30,32 +27,7 @@ export function ResultGrid({ label, result, sort = null, onSort, isOutdated = fa
   return (
     <div className={isOutdated ? 'result-grid outdated' : 'result-grid'} aria-busy={isOutdated}>
       <table aria-label={label}>
-        <thead>
-          <tr>
-            {columns.map(({ name, isNumber }, index) => {
-              const direction = sort?.column === name ? (sort.isDescending ? 'descending' : 'ascending') : 'none';
-              return (
-                // Two columns of one query can have the same name, and their order never changes.
-                <th key={`${String(index)}-${name}`} className={isNumber ? 'number' : undefined} aria-sort={direction}>
-                  {onSort ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSort(name);
-                      }}
-                    >
-                      {name}
-                      {direction === 'ascending' && <ArrowUp size={ICON_SIZE} aria-hidden />}
-                      {direction === 'descending' && <ArrowDown size={ICON_SIZE} aria-hidden />}
-                    </button>
-                  ) : (
-                    name
-                  )}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
+        <GridHeadings columns={columns} sort={sort} onSort={onSort} />
         <tbody>
           {rows.map((row, rowIndex) => (
             // Rows have no name of their own, and a new result replaces all of them at once.
@@ -80,15 +52,13 @@ export function ResultGrid({ label, result, sort = null, onSort, isOutdated = fa
       </table>
       {rows.length === 0 && <p className="empty">No rows.</p>}
       {opened && (
-        <Modal
+        <CellViewer
           title={opened.column}
-          size="large"
+          value={opened.value}
           onClose={() => {
             setOpened(null);
           }}
-        >
-          <pre className="cell-value">{spreadJson(opened.value)}</pre>
-        </Modal>
+        />
       )}
     </div>
   );

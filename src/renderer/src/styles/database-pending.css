@@ -1,0 +1,39 @@
+.pending-change {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  user-select: text;
+}
+.pending-change.open {
+  padding-block: 14px;
+  border-block: 2px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, var(--anthracite));
+}
+.pending-change > [role='status'] {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.pending-change > [role='status']:empty {
+  display: none;
+}
+.pending-change strong {
+  font-weight: 650;
+  font-size: 16px;
+}
+.pending-change > [role='status'] > p {
+  color: var(--text);
+  font-size: 13px;
+}
+.pending-change > [role='timer'] {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pending-change-actions {
+  display: flex;
+  gap: 10px;
+}

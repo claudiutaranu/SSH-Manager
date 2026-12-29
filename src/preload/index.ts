@@ -5,6 +5,7 @@ import { CHANNELS, DROPPED_FILES_CHANNEL, type DesktopApi } from '@shared/ipc-co
 const allowedChannels = new Set<string>(CHANNELS);
 const allowedEvents = new Set([
   'vault:locked',
+  'network:status',
   'terminal:data',
   'session:closed',
   'session:progress',

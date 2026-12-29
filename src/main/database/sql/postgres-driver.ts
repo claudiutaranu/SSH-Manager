@@ -27,7 +27,7 @@ const BYTES_TYPE = 17;
 const NUMBER_TYPES = new Set([20, 21, 23, 700, 701, 1700]);
 
 /** Lets the server stop a long query soon after this side is gone. Versions before 14 do not know it. */
-const STOP_WHEN_LEFT = `SELECT set_config(name, '5s', true) FROM pg_settings WHERE name = 'client_connection_check_interval'`;
+export const STOP_WHEN_LEFT = `SELECT set_config(name, '5s', true) FROM pg_settings WHERE name = 'client_connection_check_interval'`;
 
 /** Known to the driver, but not described by its types. */
 const keySchema = z.object({ processID: z.int(), secretKey: z.int() });
@@ -63,22 +63,16 @@ function readBatch(cursor: Cursor<unknown[]>, count: number): Promise<Batch> {
   });
 }
 
-function toCell(value: unknown, field: Field | undefined, isWhole: boolean): DatabaseCell {
+export function toCell(value: unknown, field: Field | undefined, isWhole: boolean): DatabaseCell {
   if (typeof value !== 'string') return null;
   // Bytes arrive as "\x00ff".
   return field?.dataTypeID === BYTES_TYPE ? toHexCell(value.slice(2), isWhole) : value;
 }
 
-class PostgresConnection implements DriverConnection {
-  constructor(
-    private readonly client: pg.Client,
-    private readonly stream: Duplex,
-    private readonly database: string,
-  ) {}
-
-  /** PostgreSQL gives every connection a secret of its own for this, so it cannot reach another one. */
-  readonly stopQuery: StopQuery = async (stream) => {
-    const { processID, secretKey } = keySchema.parse(this.client);
+/** PostgreSQL gives every connection a secret of its own for this, so it cannot reach another one. */
+export function stopOn(client: pg.Client): StopQuery {
+  return async (stream) => {
+    const { processID, secretKey } = keySchema.parse(client);
     const message = Buffer.alloc(CANCEL_MESSAGE_BYTES);
     for (const [index, value] of [CANCEL_MESSAGE_BYTES, CANCEL_CODE, processID, secretKey].entries()) {
       message.writeInt32BE(value, index * Int32Array.BYTES_PER_ELEMENT);
@@ -88,6 +82,16 @@ class PostgresConnection implements DriverConnection {
     // The server answers by closing the connection.
     await once(stream, 'end');
   };
+}
+
+class PostgresConnection implements DriverConnection {
+  constructor(
+    private readonly client: pg.Client,
+    private readonly stream: Duplex,
+    private readonly database: string,
+  ) {}
+
+  readonly stopQuery: StopQuery = (stream, login) => stopOn(this.client)(stream, login);
 
   canRead(database: string | null): boolean {
     return database === null || database === this.database;
@@ -126,15 +130,20 @@ class PostgresConnection implements DriverConnection {
   }
 }
 
-export async function connectToPostgres(target: ConnectTarget): Promise<DriverConnection> {
+type PostgresTarget = Omit<ConnectTarget, 'whenClosed'>;
+
+function databaseOf({ database, login }: PostgresTarget): string {
+  return database ?? (login.database === '' ? DEFAULT_DATABASE : login.database);
+}
+
+export async function openPostgres(target: PostgresTarget): Promise<pg.Client> {
   const { stream, login } = target;
-  const database = target.database ?? (login.database === '' ? DEFAULT_DATABASE : login.database);
   const client = new pg.Client({
     stream: () => toSocket(stream),
     user: login.username,
     // As a function, because the driver would replace an empty text with a password saved on this computer.
     password: () => login.password,
-    database,
+    database: databaseOf(target),
     ssl: false,
     // Values are shown exactly as the server writes them, so no date or large number is changed on the way.
     types: { getTypeParser: () => (value: string | Buffer) => value },
@@ -142,5 +151,9 @@ export async function connectToPostgres(target: ConnectTarget): Promise<DriverCo
   // Without a listener a lost connection would close the app. Waiting queries fail on their own.
   client.on('error', () => undefined);
   await client.connect();
-  return new PostgresConnection(client, stream, database);
+  return client;
+}
+
+export async function connectToPostgres(target: ConnectTarget): Promise<DriverConnection> {
+  return new PostgresConnection(await openPostgres(target), target.stream, databaseOf(target));
 }

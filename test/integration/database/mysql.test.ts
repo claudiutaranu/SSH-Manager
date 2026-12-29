@@ -15,6 +15,7 @@ const PORT = 33_961;
 /** Everything is allowed for this user, so only the app stands between a query and the data. */
 const LOGIN: DatabaseLoginInput = {
   id: null,
+  allowsChanges: false,
   engine: 'mysql',
   hostname: '127.0.0.1',
   port: PORT,
@@ -234,6 +235,7 @@ describe.skipIf(!hasMysql || !hasSshd)('Databases', () => {
         port: PORT,
         username: 'app',
         database: '',
+        allowsChanges: false,
       },
     ]);
     expect(readVault()).toContain(DB_PASSWORD);

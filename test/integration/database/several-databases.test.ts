@@ -6,7 +6,7 @@ import { ADMIN_PASSWORD as MONGO_PASSWORD, hasMongo, startMongo } from '@support
 import { ADMIN_PASSWORD as POSTGRES_PASSWORD, hasPostgres, startPostgres } from '@support/postgres-fixture.js';
 import { hasSshd } from '@support/ssh-fixtures.js';
 
-const SHARED = { id: null, hostname: '127.0.0.1', username: 'app' } as const;
+const SHARED = { id: null, allowsChanges: false, hostname: '127.0.0.1', username: 'app' } as const;
 const POSTGRES: DatabaseLoginInput = {
   ...SHARED,
   engine: 'postgresql',

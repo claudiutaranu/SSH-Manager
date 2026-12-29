@@ -1,7 +1,10 @@
 import { nameAccount } from '@shared/database.js';
-import { type HandlerDependencies, type HandlersFor } from '../handler-types.js';
+import { type DatabaseChangeChannel, type HandlerDependencies, type HandlersFor } from '../handler-types.js';
 
-export function createDatabaseHandlers({ databases, prompts }: HandlerDependencies): HandlersFor<'database'> {
+export function createDatabaseHandlers({
+  databases,
+  prompts,
+}: HandlerDependencies): Omit<HandlersFor<'database'>, DatabaseChangeChannel> {
   return {
     'database:logins': ({ sessionId }) => databases.logins(sessionId),
     'database:save-login': async ({ sessionId, ...login }) => ({ id: await databases.saveLogin(sessionId, login) }),
