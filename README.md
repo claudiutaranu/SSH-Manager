@@ -33,7 +33,7 @@ A developer should have all of that at hand, like a Swiss knife: **one window, o
 | The same command, typed again on every server                          | Type it once, on all the servers you tick                                                                                    |
 | A tunnel or an open port before you can look at a database             | The connection you already have is enough                                                                                    |
 | An unknown database, and nobody left to explain it                     | A diagram of its tables, also when nobody declared the relations                                                             |
-| A `DELETE` in the wrong window                                         | Databases can only be read, and before a file is deleted you see on which server                                             |
+| A `DELETE` in the wrong window                                         | Databases are read only until you allow changes for one of them, and even then a query is undone unless you keep it          |
 | An upload that breaks off, and half a config file on a live site       | The whole new file arrives first, and only then takes the place of the old one. If anything is left unfinished, you are told |
 
 ## What is inside
@@ -61,7 +61,9 @@ A developer should have all of that at hand, like a Swiss knife: **one window, o
 - Browse rows or documents, sort, filter, and see columns and indexes
 - **A diagram of the whole database.** Click a table and lights run along its relations. MongoDB and tables without foreign keys get relations guessed from the names, drawn with a dashed line
 - SQL queries and MongoDB pipelines, with export to CSV or JSON
-- **For reading only.** Commands that change data are refused. An administrator's account can still do things from inside a query, such as calling a function that ends other connections, so an account that may only read is the safest
+- **Read only until you say otherwise.** Every login starts read only, and the server itself refuses changes. To allow them, open “Change login” and turn on “Allow changes”. It counts for that one login, and “Changes allowed on” with the name of the server stays on the screen as a reminder. An administrator's account can still do things from inside a query, such as calling a function that ends other connections, so an account that may only read is the safest
+- **Careful changes, where you allowed them:** edit cells, add and delete rows, and look at the exact SQL before anything is saved. An `UPDATE` from a query shows how many rows it changed, and is undone unless you press “Keep” within a minute. If someone else changed the same row or document, nothing is overwritten
+- `DROP`, `ALTER` and `TRUNCATE` stay refused, because no database can be asked to undo all of them
 
 ### Keys, passwords and people
 
@@ -76,7 +78,7 @@ A developer should have all of that at hand, like a Swiss knife: **one window, o
 
 ## Status
 
-This is an early version. It has about 700 automated tests, many of them against real SSH servers and databases, but **no external security audit**. Keep a second copy of your keys in a password manager, and read [SECURITY.md](SECURITY.md) to see what the vault protects against and what it does not.
+This is an early version. It has about 1,200 automated tests, many of them against real SSH servers and databases, but **no external security audit**. Keep a second copy of your keys in a password manager, and read [SECURITY.md](SECURITY.md) to see what the vault protects against and what it does not.
 
 It is used on macOS. There are also Windows and Linux installers, but nobody has used those daily yet.
 
@@ -162,7 +164,7 @@ src/
     inventory/     hosts, groups, keys
     import/        reading and choosing from a Termius export
     share/         encrypted files for colleagues
-    database/      reading MySQL, MariaDB, PostgreSQL and MongoDB through SSH
+    database/      reading and changing MySQL, MariaDB, PostgreSQL and MongoDB through SSH
     ipc/           checks and answers every request from the interface
     app/           window, dialogs, automatic lock
   preload/         the only bridge between the two sides
