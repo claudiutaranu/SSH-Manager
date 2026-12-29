@@ -22,6 +22,8 @@ const PREPARE_MS = 15_000;
 export class PendingChangeKeeper {
   private isTaken = false;
   private waiting: Waiting | null = null;
+  /** The one before, which is decided but not yet gone from the server. */
+  private ending: Promise<boolean> | null = null;
 
   constructor(
     private readonly transactions: Transactions,
@@ -29,6 +31,7 @@ export class PendingChangeKeeper {
   ) {}
 
   async run({ database, inspect }: Command): Promise<PendingChange> {
+    await this.ending;
     if (this.isTaken) refuse('Another change is still waiting. Keep it or undo it first.');
     this.isTaken = true;
     let connection: WriteConnection | null = null;
@@ -97,7 +100,9 @@ export class PendingChangeKeeper {
 
   /** Answers whether everything was undone that was not kept. */
   private async release(connection: WriteConnection): Promise<boolean> {
-    const isWhole = await this.transactions.end(connection);
+    this.ending = this.transactions.end(connection);
+    const isWhole = await this.ending;
+    this.ending = null;
     this.isTaken = false;
     return isWhole;
   }

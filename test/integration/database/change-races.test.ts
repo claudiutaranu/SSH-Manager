@@ -30,7 +30,9 @@ async function raceKeepAgainstTheClock(writer: Writer, read: () => Promise<numbe
       database: 'shop',
       sql: `UPDATE people SET age = ${round + 50} WHERE id = 1`,
     });
-    await delay(LIMITS.pendingMilliseconds - 12 + round);
+    // The first few are early enough even on a slow computer.
+    const offset = round < 4 ? -90 : round - 14;
+    await delay(LIMITS.pendingMilliseconds + offset);
     const answers = await Promise.allSettled([
       writer.finishChange(change.changeId, true),
       writer.finishChange(change.changeId, false),

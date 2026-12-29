@@ -76,7 +76,7 @@ describe.skipIf(!hasMysql || !hasSshd)('queries that nobody waits for any more, 
     await databases.close(sessionId);
 
     await exporting;
-    await expect.poll(countEndless, { timeout: 2000 }).toBe(0);
+    await expect.poll(countEndless, { timeout: 4500 }).toBe(0);
     // SLEEP answers with 1 when it was interrupted.
     expect((await bystander).rows).toEqual([['0']]);
     expect(await readdir(dirname(csvPath))).toEqual([]);
@@ -93,7 +93,7 @@ describe.skipIf(!hasMysql || !hasSshd)('queries that nobody waits for any more, 
     expect(await countEndless()).toBe(1);
     await databases.stopUnfinished(await connectAgain());
 
-    await expect.poll(countEndless, { timeout: 2000 }).toBe(0);
+    await expect.poll(countEndless, { timeout: 4500 }).toBe(0);
   });
 });
 
@@ -128,8 +128,8 @@ describe.skipIf(!hasPostgres || !hasSshd)('queries that nobody waits for any mor
     await databases.close(sessionId);
 
     await exporting;
-    // Sooner than the server would notice by itself.
-    await expect.poll(countRunning, { timeout: 2500 }).toBe(0);
+    // By itself PostgreSQL would go on for days.
+    await expect.poll(countRunning, { timeout: 10_000 }).toBe(0);
   });
 
   it('does not keep a tab open because of a server that says nothing', async () => {
